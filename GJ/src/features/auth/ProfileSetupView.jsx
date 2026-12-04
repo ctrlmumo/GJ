@@ -1,0 +1,137 @@
+import React, { useState } from 'react';
+import { AVATAR_STYLES } from '../../data/seedData';
+import { authService } from '../../services';
+import { useSpace } from '../../context/SpaceContext';
+import { AvatarUploader } from '../../components/ui/AvatarUploader';
+
+export function ProfileSetupView() {
+  const { session, setSession, notify } = useSpace();
+  const detectedTz =
+    session?.user?.timezone ||
+    Intl.DateTimeFormat().resolvedOptions().timeZone ||
+    'Africa/Nairobi';
+
+  const [name, setName] = useState(session?.user?.name || '');
+  const [timezone, setTimezone] = useState(detectedTz);
+  const [avatarStyle, setAvatarStyle] = useState(
+    session?.user?.avatarStyle || AVATAR_STYLES[0].id
+  );
+  const [customAvatars, setCustomAvatars] = useState(
+    session?.user?.customStatusAvatars || {}
+  );
+
+  const partnerName = session?.partner?.name || 'J';
+
+  const handleChangeAvatar = (styleId, statusId, dataUrl) => {
+    setCustomAvatars((prev) => ({
+      ...prev,
+      [styleId]: {
+        ...(prev[styleId] || {}),
+        [statusId]: dataUrl,
+      },
+    }));
+    notify('421 × 421 PNG imported');
+  };
+
+  const handleRemoveAvatar = (styleId, statusId) => {
+    setCustomAvatars((prev) => {
+      const nextStyle = { ...(prev[styleId] || {}) };
+      delete nextStyle[statusId];
+      return { ...prev, [styleId]: nextStyle };
+    });
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    const updatedUser = await authService.updateProfile({
+      name: name.trim() || 'G',
+      timezone: timezone.trim() || detectedTz,
+      avatarStyle,
+      customStatusAvatars: customAvatars,
+    });
+    const nextSession = await authService.setOnboardingStep('app');
+    setSession({
+      ...nextSession,
+      user: updatedUser.user || nextSession.user,
+    });
+    notify('Profile saved');
+  };
+
+  return (
+    <form
+      onSubmit={handleSave}
+      className="bg-white rounded-3xl border border-black/10 shadow-sm p-6 sm:p-8 w-full max-w-[460px] mx-auto space-y-5"
+    >
+      <div>
+        <h2 className="text-2xl font-bold text-[#0A0A0A]">Your profile</h2>
+        <p className="text-xs text-[#5C5852] mt-1">
+          Used to display each other&apos;s local times and status avatars.
+        </p>
+      </div>
+
+      <div>
+        <label className="block text-xs font-medium text-[#5C5852] mb-1.5">
+          Name
+        </label>
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={`What should ${partnerName} call you?`}
+          className="w-full px-4 py-3 rounded-2xl bg-[#FAF8F5] border border-black/15 text-sm text-[#0A0A0A] focus:outline-none focus:border-[#0A0A0A]"
+        />
+      </div>
+
+      <div>
+        <label className="block text-xs font-medium text-[#5C5852] mb-1.5">
+          Timezone
+        </label>
+        <input
+          type="text"
+          value={timezone}
+          onChange={(e) => setTimezone(e.target.value)}
+          className="w-full px-4 py-3 rounded-2xl bg-[#FAF8F5] border border-black/15 text-sm text-[#0A0A0A] focus:outline-none focus:border-[#0A0A0A]"
+        />
+      </div>
+
+      <div>
+        <label className="block text-xs font-medium text-[#5C5852] mb-2">
+          Avatar style
+        </label>
+        <div className="grid grid-cols-3 gap-2.5">
+          {AVATAR_STYLES.map((style) => {
+            const active = avatarStyle === style.id;
+            return (
+              <button
+                key={style.id}
+                type="button"
+                onClick={() => setAvatarStyle(style.id)}
+                className={`py-3 px-2 rounded-2xl border text-xs font-semibold transition cursor-pointer ${
+                  active
+                    ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
+                    : 'border-black/15 bg-[#FAF8F5] text-[#0A0A0A] hover:bg-[#F3EFE9]'
+                }`}
+              >
+                {style.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <AvatarUploader
+        styleId={avatarStyle}
+        avatarsForStyle={customAvatars[avatarStyle] || {}}
+        onChangeAvatar={handleChangeAvatar}
+        onRemoveAvatar={handleRemoveAvatar}
+      />
+
+      <button
+        type="submit"
+        className="w-full py-3.5 px-4 rounded-2xl bg-[#0A0A0A] hover:bg-black/85 text-white text-sm sm:text-base font-medium transition cursor-pointer"
+      >
+        Continue
+      </button>
+    </form>
+  );
+}
