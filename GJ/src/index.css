@@ -1,111 +1,68 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+@import "tailwindcss";
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+@theme {
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "Fraunces", Georgia, serif;
+  --color-canvas: #FAF8F5;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F3EFE9;
+  --color-ink: #0A0A0A;
+  --color-ink-muted: #5C5852;
+  --color-accent-warm: #FF6B4A;
+  --color-accent-gold: #F5A623;
+  --color-border-hairline: rgba(10, 10, 10, 0.1);
+}
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    overflow-x: hidden;
+    font-family: var(--font-serif);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+/* Subtle warm-vibrant editorial background without orb clutter */
+.gj-backdrop {
+  background:
+    radial-gradient(circle at 12% 8%, rgba(255, 107, 74, 0.11), transparent 36%),
+    radial-gradient(circle at 88% 14%, rgba(245, 166, 35, 0.12), transparent 38%),
+    var(--color-canvas);
 }
 
-body {
-  margin: 0;
+/* Multi-layered Liquid Glass Navigation */
+.gj-liquid-glass {
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    0 12px 32px -12px rgba(10, 10, 10, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+.gj-safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+/* Continuous Multi-Day Itinerary Ribbons */
+.gj-itinerary-span {
+  background: rgba(255, 107, 74, 0.16);
+  border-top: 1.5px solid rgba(255, 107, 74, 0.45);
+  border-bottom: 1.5px solid rgba(255, 107, 74, 0.45);
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
+.gj-itinerary-start {
+  border-left: 1.5px solid rgba(255, 107, 74, 0.45);
+  border-top-left-radius: 9999px;
+  border-bottom-left-radius: 9999px;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+.gj-itinerary-end {
+  border-right: 1.5px solid rgba(255, 107, 74, 0.45);
+  border-top-right-radius: 9999px;
+  border-bottom-right-radius: 9999px;
 }
