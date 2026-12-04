@@ -6,9 +6,11 @@ import { SignUpView } from './features/auth/SignUpView';
 import { SpacePairingView } from './features/auth/SpacePairingView';
 import { ProfileSetupView } from './features/auth/ProfileSetupView';
 import { HomeView } from './features/home/HomeView';
+import { CalendarView } from './features/calendar/CalendarView';
+import { DayScheduleView } from './features/calendar/DayScheduleView';
 
 function CurrentStage() {
-  const { session, activeTab } = useSpace();
+  const { session, activeTab, calendarSubView } = useSpace();
   const step = session?.onboardingStep || 'app';
 
   if (step === 'login') return <LoginView />;
@@ -16,12 +18,15 @@ function CurrentStage() {
   if (step === 'space') return <SpacePairingView />;
   if (step === 'profile') return <ProfileSetupView />;
   if (activeTab === 'home') return <HomeView />;
+  if (activeTab === 'calendar') {
+    return calendarSubView === 'day' ? <DayScheduleView /> : <CalendarView />;
+  }
 
   return (
     <div className="bg-white rounded-3xl border border-black/10 p-6">
       <h1 className="text-2xl font-bold text-[#0A0A0A] capitalize">{activeTab}</h1>
       <p className="text-sm text-[#5C5852] mt-1">
-        Next up: {activeTab} view.
+        Next up: Day 3 views ({activeTab}).
       </p>
     </div>
   );
