@@ -1,82 +1,88 @@
 /* Renders the liquid-glass navigation bar across desktop (lg:), tablet (md: compact rail), and mobile (floating bottom dock with gj-safe-bottom), using Bookmark (renamed from Together) and giving quick access to Profile/Settings */
 
 import React from 'react';
-import {
-  Bookmark,
-  Calendar,
-  Home,
-  Hourglass,
-  Settings,
-} from 'lucide-react';
+import { Bookmark, Calendar, Clock, Home, Settings } from 'lucide-react';
 import { useSpace } from '../../context/SpaceContext';
 
 const NAV_ITEMS = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'calendar', label: 'Calendar', icon: Calendar },
-  { id: 'countdowns', label: 'Countdowns', icon: Hourglass },
+  { id: 'countdowns', label: 'Countdowns', icon: Clock },
   { id: 'bookmark', label: 'Bookmark', icon: Bookmark },
 ];
 
 export function LiquidGlassNav() {
   const { activeTab, navigateTab, session, setSession } = useSpace();
-  const userName = session?.user?.name || 'You';
-  const partnerName = session?.partner?.name || 'J';
-  const timezone = session?.user?.timezone || 'Local time';
+  const userName = session?.user?.name || 'G';
+  const timezone = session?.user?.timezone || 'Africa/Nairobi';
 
-  const openProfileSettings = async () => {
+  const openProfileSettings = () => {
     if (!session) return;
-    const updated = { ...session, onboardingStep: 'profile' };
-    setSession(updated);
+    setSession({ ...session, onboardingStep: 'profile' });
   };
 
   return (
     <>
-      {/* Desktop & Tablet Liquid Glass Sidebar */}
-      <aside className="hidden md:flex md:w-56 lg:w-64 xl:w-72 shrink-0 flex-col justify-between p-4 lg:p-5">
-        <div className="gj-liquid-glass rounded-3xl p-4 lg:p-5 flex flex-col gap-6 sticky top-5">
-          <div className="flex items-center justify-between gap-2 px-1">
-            <div>
-              <p className="text-xl lg:text-2xl font-bold tracking-tight text-[#0A0A0A]">
+      {/* Full-Height Desktop/Tablet Liquid Glass Sidebar */}
+      <aside className="hidden md:flex md:w-64 lg:w-72 shrink-0 p-4">
+        <div className="gj-liquid-glass w-full min-h-[calc(100vh-2rem)] rounded-[28px] p-5 flex flex-col justify-between sticky top-4">
+          <div className="space-y-7">
+            {/* Brand Header with Black G&J Square */}
+            <div className="flex items-center gap-3 px-1">
+              <div className="w-11 h-11 rounded-2xl bg-[#0A0A0A] text-white font-display font-bold text-sm flex items-center justify-center shrink-0">
                 G&amp;J
-              </p>
-              <p className="text-xs text-[#5C5852] truncate">
-                {userName} &amp; {partnerName} · {session?.space?.code || 'GJ-XXXX'}
-              </p>
+              </div>
+              <div>
+                <p className="font-display text-lg font-bold leading-tight text-[#0A0A0A]">
+                  G&amp;J
+                </p>
+                <p className="text-xs text-[#5C5852]">Private space</p>
+              </div>
             </div>
+
+            {/* Nav Items */}
+            <nav aria-label="Primary navigation" className="flex flex-col gap-1.5">
+              {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+                const isActive = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => navigateTab(id)}
+                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition cursor-pointer ${
+                      isActive
+                        ? 'bg-[#0A0A0A] text-white shadow-sm'
+                        : 'text-[#5C5852] hover:bg-white/75 hover:text-[#0A0A0A]'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Bottom User Profile Pill */}
+          <div className="bg-white/85 border border-black/8 rounded-2xl p-3 flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-full bg-[#0A0A0A] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                {userName.charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[#0A0A0A] truncate">You</p>
+                <p className="text-[11px] text-[#5C5852] truncate">{timezone}</p>
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={openProfileSettings}
-              title="Profile & Avatar PNGs"
-              className="p-2 rounded-full bg-white/70 hover:bg-white text-[#0A0A0A] border border-black/10 transition cursor-pointer"
+              title="Profile & 421×421 PNGs"
+              className="p-2 rounded-xl hover:bg-[#FAF8F5] text-[#5C5852] hover:text-[#0A0A0A] transition cursor-pointer shrink-0"
             >
               <Settings className="w-4 h-4" />
             </button>
-          </div>
-
-          <nav aria-label="Primary navigation" className="flex flex-col gap-1.5">
-            {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-              const isActive = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => navigateTab(id)}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition cursor-pointer ${
-                    isActive
-                      ? 'bg-[#0A0A0A] text-white shadow-sm'
-                      : 'text-[#0A0A0A]/80 hover:bg-white/75 hover:text-[#0A0A0A]'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="pt-3 border-t border-black/10 px-1">
-            <p className="text-xs font-medium text-[#0A0A0A] truncate">{userName}</p>
-            <p className="text-[11px] text-[#5C5852] truncate">{timezone}</p>
           </div>
         </div>
       </aside>
