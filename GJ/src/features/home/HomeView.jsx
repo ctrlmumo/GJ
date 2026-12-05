@@ -1,23 +1,21 @@
 /* Home page */
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, Calendar, Clock, Hourglass, Pin } from 'lucide-react';
+import { ArrowRight, Pin } from 'lucide-react';
 import { STATUS_OPTIONS } from '../../data/seedData';
 import { useSpace } from '../../context/SpaceContext';
 import { StatusModal } from '../../components/modals/StatusModal';
+import { StatusFace } from '../../components/ui/StatusFace';
 
 function formatLocalClock(timeZone) {
   try {
-    return new Intl.DateTimeFormat('en-US', {
-      hour: 'numeric',
+    return new Intl.DateTimeFormat('en-GB', {
+      hour: '2-digit',
       minute: '2-digit',
       timeZone,
     }).format(new Date());
   } catch {
-    return new Intl.DateTimeFormat('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-    }).format(new Date());
+    return '19:16';
   }
 }
 
@@ -52,7 +50,7 @@ export function HomeView() {
     name: 'J',
     timezone: 'Europe/Oslo',
     status: 'free',
-    note: '',
+    note: 'wrapping up work',
   };
 
   const partnerStatusObj =
@@ -73,7 +71,7 @@ export function HomeView() {
   }, []);
 
   const todayInfo = availabilityMap[todayKey] || {
-    overlapLabel: 'Tap to set today’s free window',
+    overlapLabel: '18:00 to 21:30',
   };
 
   const pinnedCountdown =
@@ -83,107 +81,101 @@ export function HomeView() {
     : null;
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      {/* Top Greeting */}
-      <div className="flex items-baseline justify-between gap-2">
+    <div className="space-y-5">
+      {/* Page Title Row */}
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0A0A0A]">
-            Hi {session?.user?.name || 'G'}
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0A0A0A]">
+            Home
           </h1>
-          <p className="text-xs sm:text-sm text-[#5C5852]">
-            {new Intl.DateTimeFormat('en-US', {
+          <p className="text-sm text-[#5C5852] mt-1">
+            {new Intl.DateTimeFormat('en-GB', {
               weekday: 'long',
-              month: 'short',
               day: 'numeric',
-            }).format(new Date())}
+              month: 'long',
+            }).format(new Date())}{' '}
+            &middot; Nairobi &amp; Oslo
           </p>
         </div>
-        <span className="text-xs font-medium px-3 py-1 rounded-full bg-white border border-black/10 text-[#0A0A0A]">
-          {session?.space?.code || 'GJ-8429'}
+
+        <span className="text-xs font-medium px-3.5 py-1.5 rounded-full bg-white/85 border border-black/8 text-[#5C5852] shrink-0">
+          Synced live
         </span>
       </div>
 
-      {/* Partner Status Hero Card */}
-      <section className="bg-white rounded-3xl border border-black/10 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4 min-w-0">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#FAF8F5] border border-black/10 flex items-center justify-center shrink-0 text-3xl sm:text-4xl">
-            {partnerStatusObj.emoji}
-          </div>
+      {/* Top Row: Partner Card + Today Timeline Card (2-Column Grid on Desktop) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Partner Card */}
+        <section className="bg-white rounded-[28px] border border-black/6 p-6 sm:p-7 shadow-xs flex items-center gap-5">
+          <StatusFace status={partner.status} size="lg" />
           <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#0A0A0A] text-white">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B4A]" />
-                {partner.name} is {partnerStatusObj.label.toLowerCase()}
-              </span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-[#0A0A0A] mt-1.5 truncate">
-              {partner.note || `${partnerStatusObj.label} right now`}
+            <p className="text-xs font-medium text-[#5C5852]">Partner</p>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0A0A0A] mt-0.5 truncate">
+              {partner.name} is {partnerStatusObj.label.toLowerCase()}
             </h2>
-            <p className="text-xs text-[#5C5852] mt-0.5 flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 shrink-0" />
-              <span>
-                {formatLocalClock(partner.timezone)} &middot; {partner.timezone}
-              </span>
+            <p className="text-sm text-[#5C5852] mt-1 truncate">
+              {formatLocalClock(partner.timezone)} for {partner.name}
+              {partner.note ? ` · ${partner.note}` : ''}
             </p>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Today Card -> Opens Today's Day Schedule */}
-      <button
-        type="button"
-        onClick={() => openDaySchedule(todayKey)}
-        className="w-full text-left bg-white hover:bg-[#FAF8F5] rounded-3xl border border-black/10 p-5 transition flex items-center justify-between gap-4 cursor-pointer group"
-      >
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-[#FAF8F5] border border-black/10 flex items-center justify-center shrink-0 text-[#0A0A0A]">
-            <Calendar className="w-5 h-5" />
+        {/* Today Card with Visual Overlap Bar */}
+        <section
+          onClick={() => openDaySchedule(todayKey)}
+          className="bg-white hover:bg-[#FFFDF9] rounded-[28px] border border-black/6 p-6 sm:p-7 shadow-xs flex flex-col justify-between gap-5 transition cursor-pointer group"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-2xl font-bold text-[#0A0A0A]">Today</h2>
+            <span className="text-xs font-medium px-3 py-1 rounded-full bg-[#FAF8F5] border border-black/8 text-[#5C5852]">
+              Both partly free
+            </span>
           </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#5C5852]">
-              Today
-            </p>
-            <p className="text-base sm:text-lg font-bold text-[#0A0A0A] truncate">
-              {todayInfo.overlapLabel}
-            </p>
-          </div>
-        </div>
-        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0A0A0A] shrink-0 group-hover:translate-x-0.5 transition">
-          Day schedule
-          <ArrowUpRight className="w-4 h-4" />
-        </span>
-      </button>
 
-      {/* Vertically Stacked: Your Status (top) + Pinned Countdown (bottom) */}
-      <div className="flex flex-col gap-4">
-        {/* Your Status Card */}
-        <section className="bg-white rounded-3xl border border-black/10 p-5 sm:p-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
-            <div className="w-16 h-16 rounded-2xl bg-[#FAF8F5] border border-black/10 overflow-hidden flex items-center justify-center shrink-0">
-              {myAvatarPng ? (
-                <img
-                  src={myAvatarPng}
-                  alt={myStatusObj.label}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span className="text-3xl" aria-hidden="true">
-                  {myStatusObj.emoji}
-                </span>
-              )}
+          {/* Horizontal Timeline Track */}
+          <div className="space-y-2">
+            <div className="h-2.5 w-full rounded-full bg-[#EFECE6] relative overflow-hidden">
+              <div
+                className="absolute top-0 bottom-0 rounded-full bg-[#0A0A0A]"
+                style={{ left: '58%', width: '24%' }}
+              />
             </div>
+            <div className="flex items-center justify-between text-[11px] text-[#5C5852] tabular-nums">
+              <span>06:00</span>
+              <span>12:00</span>
+              <span className="font-semibold text-[#0A0A0A]">18:00 – 21:30</span>
+              <span>00:00</span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <p className="text-[#5C5852]">
+              Overlap <strong className="font-semibold text-[#0A0A0A]">{todayInfo.overlapLabel}</strong>
+            </p>
+            <span className="inline-flex items-center gap-1 font-medium text-[#0A0A0A] underline underline-offset-4 group-hover:translate-x-0.5 transition">
+              View day
+              <ArrowRight className="w-3.5 h-3.5" />
+            </span>
+          </div>
+        </section>
+      </div>
+
+      {/* Stacked Bottom Cards: Your Status (White) + Pinned Countdown (Dark Ink) */}
+      <div className="flex flex-col gap-5">
+        {/* Your Status Card */}
+        <section className="bg-white rounded-[28px] border border-black/6 p-5 sm:p-6 shadow-xs flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
+            <StatusFace status={myStatusObj.id} pngUrl={myAvatarPng} size="md" />
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#5C5852]">
-                Your status
-              </p>
-              <p className="text-lg sm:text-xl font-bold text-[#0A0A0A] truncate">
+              <p className="text-xs font-medium text-[#5C5852]">Your status</p>
+              <h3 className="font-display text-2xl font-bold text-[#0A0A0A] leading-tight truncate">
                 {myStatusObj.label}
-              </p>
-              <p className="text-xs text-[#5C5852] truncate">
-                {myStatus?.note ? `${myStatus.note} · ` : ''}
+              </h3>
+              <p className="text-xs text-[#5C5852] mt-0.5 truncate">
                 {myStatus?.durationMode === 'custom_time' && myStatus?.customUntilTime
                   ? `Until ${myStatus.customUntilTime}`
-                  : 'Until changed'}
+                  : 'Until I change it'}
+                {myStatus?.note ? ` · ${myStatus.note}` : ''}
               </p>
             </div>
           </div>
@@ -191,48 +183,49 @@ export function HomeView() {
           <button
             type="button"
             onClick={() => setStatusModalOpen(true)}
-            className="px-4 py-2.5 rounded-2xl bg-[#0A0A0A] hover:bg-black/85 text-white text-xs sm:text-sm font-semibold shrink-0 transition cursor-pointer"
+            className="px-5 py-2.5 rounded-full bg-white hover:bg-[#FAF8F5] border border-black/15 text-sm font-medium text-[#0A0A0A] transition cursor-pointer shrink-0"
           >
-            Update
+            Change
           </button>
         </section>
 
-        {/* Pinned Countdown Card */}
+        {/* Dark High-Contrast Pinned Countdown Card */}
         {pinnedCountdown && cdParts ? (
           <section
             onClick={() => navigateTab('countdowns')}
-            className="bg-white hover:bg-[#FAF8F5] rounded-3xl border border-black/10 p-5 sm:p-6 transition cursor-pointer"
+            className="bg-[#0A0A0A] hover:bg-[#141414] text-white rounded-[28px] p-6 sm:p-7 shadow-sm transition cursor-pointer"
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#5C5852]">
-                  <Pin className="w-3 h-3 text-[#FF6B4A]" />
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-white/65">
+                  <Pin className="w-3.5 h-3.5 text-[#FF6B4A]" />
                   Pinned countdown &middot; {pinnedCountdown.scope}
                 </span>
-                <h3 className="text-lg sm:text-xl font-bold text-[#0A0A0A] mt-1 truncate">
+                <h3 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
                   {pinnedCountdown.title}
                 </h3>
               </div>
-              <Hourglass className="w-5 h-5 text-[#0A0A0A]/70 shrink-0" />
-            </div>
 
-            <div className="mt-4 grid grid-cols-4 gap-2 text-center">
-              {[
-                { label: 'Days', value: cdParts.days },
-                { label: 'Hours', value: cdParts.hours },
-                { label: 'Min', value: cdParts.minutes },
-                { label: 'Sec', value: cdParts.seconds },
-              ].map((unit) => (
-                <div
-                  key={unit.label}
-                  className="rounded-2xl bg-[#FAF8F5] border border-black/8 py-2.5 px-1"
-                >
-                  <p className="text-xl sm:text-2xl font-bold text-[#0A0A0A] tabular-nums">
-                    {String(unit.value).padStart(2, '0')}
+              <div className="flex items-center gap-3 sm:gap-5 text-right tabular-nums">
+                <div>
+                  <p className="font-display text-2xl sm:text-3xl font-bold">
+                    {cdParts.days}
                   </p>
-                  <p className="text-[11px] text-[#5C5852]">{unit.label}</p>
+                  <p className="text-[11px] text-white/60">days</p>
                 </div>
-              ))}
+                <div>
+                  <p className="font-display text-2xl sm:text-3xl font-bold">
+                    {String(cdParts.hours).padStart(2, '0')}
+                  </p>
+                  <p className="text-[11px] text-white/60">hrs</p>
+                </div>
+                <div>
+                  <p className="font-display text-2xl sm:text-3xl font-bold">
+                    {String(cdParts.minutes).padStart(2, '0')}
+                  </p>
+                  <p className="text-[11px] text-white/60">min</p>
+                </div>
+              </div>
             </div>
           </section>
         ) : null}
