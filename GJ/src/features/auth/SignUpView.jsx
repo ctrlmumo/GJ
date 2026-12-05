@@ -42,9 +42,9 @@ export function SignUpView() {
   return (
     <div className="bg-white rounded-3xl border border-black/10 shadow-sm p-6 sm:p-8 w-full max-w-[420px] mx-auto">
       <div className="mb-7 text-center">
-        <h1 className="text-3xl font-bold tracking-tight text-[#0A0A0A]">Create account</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-[#0A0A0A]">Create your space</h1>
         <p className="text-sm text-[#5C5852] mt-1">
-          Start a private G&amp;J space for two.
+          Just the two of you.
         </p>
       </div>
 
