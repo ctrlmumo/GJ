@@ -11,6 +11,11 @@ function toDateKey(year, monthIndex, day) {
   return `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
+function getTodayKey() {
+  const now = new Date();
+  return toDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
 function formatShortRange(startStr, endStr) {
   const fmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
   const s = new Date(`${startStr}T00:00:00`);
@@ -25,6 +30,7 @@ export function CalendarView() {
 
   const year = cursorDate.getFullYear();
   const monthIndex = cursorDate.getMonth();
+  const todayKey = useMemo(() => getTodayKey(), []);
 
   const monthLabel = useMemo(
     () =>
@@ -125,7 +131,7 @@ export function CalendarView() {
 
             const avail = availabilityMap[cell.dateKey];
             const span = getItinerarySpanInfo(cell.dateKey);
-            const isSelected = selectedDateKey === cell.dateKey;
+            const isToday = cell.dateKey === todayKey;
 
             const spanClasses = span
               ? `gj-itinerary-span ${span.isStart ? 'gj-itinerary-start' : ''} ${
@@ -139,7 +145,7 @@ export function CalendarView() {
                 type="button"
                 onClick={() => openDaySchedule(cell.dateKey)}
                 className={`h-12 sm:h-14 flex flex-col items-center justify-center gap-1 transition cursor-pointer relative ${spanClasses} ${
-                  isSelected ? 'ring-2 ring-[#0A0A0A] ring-inset' : ''
+                  isToday ? 'border-2 border-[#0A0A0A] rounded-2xl font-bold' : ''
                 }`}
               >
                 <span className="text-xs sm:text-sm font-semibold text-[#0A0A0A]">
@@ -169,6 +175,10 @@ export function CalendarView() {
           <span className="inline-flex items-center gap-1.5">
             <span className="w-4 h-2 rounded-full bg-[#FF6B4A]/30 border border-[#FF6B4A]" />{' '}
             Itinerary span
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded-sm border-2 border-[#0A0A0A] inline-block" />{' '}
+            Today
           </span>
         </div>
       </section>
