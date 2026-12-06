@@ -28,6 +28,22 @@ function getCountdownParts(targetIso) {
   return { days, hours, minutes, seconds };
 }
 
+function resolveOverlapWindow(todayInfo) {
+  if (!todayInfo) return '18:00 – 21:30';
+  if (todayInfo.myFreeFrom && todayInfo.myUntil) {
+    return `${todayInfo.myFreeFrom} – ${todayInfo.myUntil}`;
+  }
+  const raw = todayInfo.overlapLabel || '';
+  const match = raw.match(/\d{1,2}:\d{2}\s*(?:to|–|-)\s*\d{1,2}:\d{2}/i);
+  if (match) {
+    return match[0].replace(/\s+to\s+/i, ' – ');
+  }
+  if (todayInfo.myStatus === 'free' && todayInfo.partnerStatus === 'free') {
+    return '09:00 – 22:00';
+  }
+  return '18:00 – 21:30';
+}
+
 export function HomeView() {
   const {
     session,
@@ -36,6 +52,7 @@ export function HomeView() {
     countdowns,
     openDaySchedule,
     navigateTab,
+    notify,
   } = useSpace();
 
   const [statusModalOpen, setStatusModalOpen] = useState(false);
@@ -46,15 +63,12 @@ export function HomeView() {
     return () => window.clearInterval(id);
   }, []);
 
-  const partner = session?.partner || {
-    name: 'J',
-    timezone: 'Europe/Oslo',
-    status: 'free',
-    note: 'wrapping up work',
-  };
+  const partner = session?.partner || null;
+  const hasPartner = Boolean(partner);
+  const inviteCode = session?.space?.inviteCode || 'GJ-749K';
 
   const partnerStatusObj =
-    STATUS_OPTIONS.find((s) => s.id === partner.status) || STATUS_OPTIONS[0];
+    STATUS_OPTIONS.find((s) => s.id === partner?.status) || STATUS_OPTIONS[0];
   const myStatusObj =
     STATUS_OPTIONS.find((s) => s.id === myStatus?.status) || STATUS_OPTIONS[0];
 
@@ -71,14 +85,24 @@ export function HomeView() {
   }, []);
 
   const todayInfo = availabilityMap[todayKey] || {
-    overlapLabel: '18:00 to 21:30',
+    overlapLabel: '18:00 – 21:30',
   };
+  const overlapWindow = resolveOverlapWindow(todayInfo);
 
   const pinnedCountdown =
     countdowns.find((c) => c.pinned) || countdowns[0] || null;
   const cdParts = pinnedCountdown
     ? getCountdownParts(pinnedCountdown.targetDate)
     : null;
+
+  const handleCopyInvite = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteCode);
+      notify?.('Invite code copied');
+    } catch {
+      notify?.(`Code: ${inviteCode}`);
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -94,27 +118,57 @@ export function HomeView() {
               day: 'numeric',
               month: 'long',
             }).format(new Date())}{' '}
-            &middot; Nairobi &amp; Oslo
+            &middot; {session?.user?.timezone || 'Africa/Nairobi'}
+            {partner?.timezone ? ` · ${partner.timezone}` : ''}
           </p>
         </div>
       </div>
 
       {/* Top Row: Partner Card + Today Timeline Card (2-Column Grid on Desktop) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Partner Card */}
-        <section className="bg-white rounded-[28px] border border-black/6 p-6 sm:p-7 shadow-xs flex items-center gap-5">
-          <StatusFace status={partner.status} size="lg" />
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-[#5C5852]">Partner</p>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0A0A0A] mt-0.5 truncate">
-              {partner.name} is {partnerStatusObj.label.toLowerCase()}
-            </h2>
-            <p className="text-sm text-[#5C5852] mt-1 truncate">
-              {formatLocalClock(partner.timezone)} for {partner.name}
-              {partner.note ? ` · ${partner.note}` : ''}
-            </p>
-          </div>
-        </section>
+        {/* Partner Card or Waiting State */}
+        {!hasPartner ? (
+          <section className="bg-[#FAF8F5]/85 rounded-[28px] border border-dashed border-black/15 p-6 sm:p-7 shadow-xs flex flex-col justify-between gap-4">
+            <div className="space-y-1.5 min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5C5852]">
+                Space pending &middot; 1 of 2 joined
+              </p>
+              <h2 className="font-display text-2xl font-bold text-[#0A0A0A]">
+                Waiting for partner to join
+              </h2>
+              <p className="text-xs sm:text-sm text-[#5C5852]">
+                Share your invite code so their live status, local time, and overlap appear here.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span className="rounded-xl bg-white border border-black/10 px-3 py-2 font-mono text-xs font-semibold tracking-wider text-[#0A0A0A]">
+                {inviteCode}
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyInvite}
+                className="rounded-xl bg-[#0A0A0A] hover:bg-black/85 px-4 py-2 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition cursor-pointer"
+              >
+                Copy
+              </button>
+            </div>
+          </section>
+        ) : (
+          <section className="bg-white rounded-[28px] border border-black/6 p-6 sm:p-7 shadow-xs flex items-center gap-5">
+            <StatusFace status={partner.status} size="lg" />
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-[#5C5852]">Partner</p>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0A0A0A] mt-0.5 truncate">
+                {partner.name} is {partnerStatusObj.label.toLowerCase()}
+              </h2>
+              <p className="text-sm text-[#5C5852] mt-1 truncate">
+                {formatLocalClock(partner.timezone)} for {partner.name}
+                {partner.note ? ` · ${partner.note}` : ''}
+              </p>
+            </div>
+          </section>
+        )}
 
         {/* Today Card with Visual Overlap Bar */}
         <section
@@ -123,8 +177,8 @@ export function HomeView() {
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-2xl font-bold text-[#0A0A0A]">Today</h2>
-            <span className="text-xs font-medium px-3 py-1 rounded-full bg-[#FAF8F5] border border-black/8 text-[#5C5852]">
-              Both partly free
+            <span className="text-xs font-medium px-3 py-1 rounded-full bg-[#FAF8F5] border border-black/8 text-[#5C5852] tabular-nums">
+              {overlapWindow}
             </span>
           </div>
 
@@ -139,14 +193,17 @@ export function HomeView() {
             <div className="flex items-center justify-between text-[11px] text-[#5C5852] tabular-nums">
               <span>06:00</span>
               <span>12:00</span>
-              <span className="font-semibold text-[#0A0A0A]">18:00 – 21:30</span>
+              <span className="font-semibold text-[#0A0A0A]">{overlapWindow}</span>
               <span>00:00</span>
             </div>
           </div>
 
           <div className="flex items-center justify-between gap-2 text-sm">
             <p className="text-[#5C5852]">
-              Overlap <strong className="font-semibold text-[#0A0A0A]">{todayInfo.overlapLabel}</strong>
+              Overlap{' '}
+              <strong className="font-semibold text-[#0A0A0A] tabular-nums">
+                {overlapWindow}
+              </strong>
             </p>
             <span className="inline-flex items-center gap-1 font-medium text-[#0A0A0A] underline underline-offset-4 group-hover:translate-x-0.5 transition">
               View day

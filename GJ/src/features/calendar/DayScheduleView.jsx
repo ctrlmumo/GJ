@@ -40,6 +40,7 @@ export function DayScheduleView() {
     notify,
   } = useSpace();
 
+  const hasPartner = Boolean(session?.partner);
   const dayRecord = availabilityMap[selectedDateKey] || {
     myStatus: 'free',
     myFreeFrom: '16:00',
@@ -270,22 +271,18 @@ export function DayScheduleView() {
           </div>
         ) : null}
 
-        {/* Partner Info & 3-Row (You / J / Both) Timeline */}
-        <div className="rounded-2xl bg-[#FAF8F5] border border-black/8 p-4 sm:p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-medium text-[#0A0A0A]">
-              <strong>{session?.partner?.name || 'J'}:</strong> partly free{' '}
-              <span className="text-xs text-[#5C5852]">
-                {dayRecord.partnerWindow || '17:00 to 22:00'} your time
+        {/* Empty state */}
+        {!hasPartner ? (
+          <div className="rounded-2xl bg-[#FAF8F5]/80 border border-dashed border-black/15 p-4 sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs sm:text-sm font-medium text-[#0A0A0A]">
+                <strong>Partner:</strong> not joined yet
+              </p>
+              <span className="rounded-full bg-white border border-black/10 px-3 py-1 text-[11px] font-semibold text-[#5C5852]">
+                Pending &middot; 1 of 2
               </span>
-            </p>
-            <span className="rounded-full bg-[#0A0A0A] px-3 py-1 text-xs font-semibold text-white">
-              {overlapText}
-            </span>
-          </div>
+            </div>
 
-          <div className="space-y-3 pt-1">
-            {/* Row 1: You */}
             <div className="flex items-center gap-3">
               <span className="w-11 shrink-0 text-xs font-semibold text-[#5C5852]">You</span>
               <div className="relative h-3 flex-1 rounded-full bg-neutral-200/80 overflow-hidden">
@@ -296,43 +293,74 @@ export function DayScheduleView() {
               </div>
             </div>
 
-            {/* Row 2: J */}
-            <div className="flex items-center gap-3">
-              <span className="w-11 shrink-0 text-xs font-semibold text-[#5C5852]">
-                {session?.partner?.name || 'J'}
+            <p className="text-xs text-[#5C5852] pt-1">
+              Your availability is saved. Once your partner joins with your invite code, their schedule and mutual overlap appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-2xl bg-[#FAF8F5] border border-black/8 p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-medium text-[#0A0A0A]">
+                <strong>{session.partner.name}:</strong> partly free{' '}
+                <span className="text-xs text-[#5C5852]">
+                  {dayRecord.partnerWindow || '17:00 to 22:00'} your time
+                </span>
+              </p>
+              <span className="rounded-full bg-[#0A0A0A] px-3 py-1 text-xs font-semibold text-white">
+                {overlapText}
               </span>
-              <div className="relative h-3 flex-1 rounded-full bg-neutral-200/80 overflow-hidden">
-                <div
-                  className="absolute top-0 bottom-0 rounded-full bg-neutral-400 transition-all duration-300"
-                  style={{ left: `${jStartPct}%`, width: `${jEndPct - jStartPct}%` }}
-                />
-              </div>
             </div>
 
-            {/* Row 3: Both */}
-            <div className="flex items-center gap-3">
-              <span className="w-11 shrink-0 text-xs font-bold text-[#0A0A0A]">Both</span>
-              <div className="relative h-3.5 flex-1 rounded-full bg-neutral-200/80 overflow-hidden">
-                <div
-                  className="absolute top-0 bottom-0 rounded-full bg-[#0A0A0A] transition-all duration-300"
-                  style={{ left: `${ovStartPct}%`, width: `${ovWidthPct}%` }}
-                />
+            <div className="space-y-3 pt-1">
+              {/* Row 1: You */}
+              <div className="flex items-center gap-3">
+                <span className="w-11 shrink-0 text-xs font-semibold text-[#5C5852]">You</span>
+                <div className="relative h-3 flex-1 rounded-full bg-neutral-200/80 overflow-hidden">
+                  <div
+                    className="absolute top-0 bottom-0 rounded-full bg-neutral-700 transition-all duration-300"
+                    style={{ left: `${youLeftPct}%`, width: `${youWidthPct}%` }}
+                  />
+                </div>
               </div>
-            </div>
 
-            {/* Hour Ruler */}
-            <div className="flex items-center gap-3">
-              <span className="w-11 shrink-0" />
-              <div className="flex-1 flex justify-between text-[10px] font-medium text-[#5C5852] tabular-nums">
-                <span>00</span>
-                <span>06</span>
-                <span>12</span>
-                <span>18</span>
-                <span>24</span>
+              {/* Row 2: J */}
+              <div className="flex items-center gap-3">
+                <span className="w-11 shrink-0 text-xs font-semibold text-[#5C5852]">
+                  {session.partner.name}
+                </span>
+                <div className="relative h-3 flex-1 rounded-full bg-neutral-200/80 overflow-hidden">
+                  <div
+                    className="absolute top-0 bottom-0 rounded-full bg-neutral-400 transition-all duration-300"
+                    style={{ left: `${jStartPct}%`, width: `${jEndPct - jStartPct}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Row 3: Both */}
+              <div className="flex items-center gap-3">
+                <span className="w-11 shrink-0 text-xs font-bold text-[#0A0A0A]">Both</span>
+                <div className="relative h-3.5 flex-1 rounded-full bg-neutral-200/80 overflow-hidden">
+                  <div
+                    className="absolute top-0 bottom-0 rounded-full bg-[#0A0A0A] transition-all duration-300"
+                    style={{ left: `${ovStartPct}%`, width: `${ovWidthPct}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Hour Ruler */}
+              <div className="flex items-center gap-3">
+                <span className="w-11 shrink-0" />
+                <div className="flex-1 flex justify-between text-[10px] font-medium text-[#5C5852] tabular-nums">
+                  <span>00</span>
+                  <span>06</span>
+                  <span>12</span>
+                  <span>18</span>
+                  <span>24</span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Save / Cancel Footer */}
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-2">
