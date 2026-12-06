@@ -1,41 +1,45 @@
 /* Creates a new shared or private folder inside Bookmarks */
 
 import React, { useEffect, useState } from 'react';
-import { FolderPlus, Lock, X } from 'lucide-react';
+import { CalendarHeart, Folder, Gift, MapPin, X } from 'lucide-react';
 import { bookmarkService } from '../../services';
 import { useSpace } from '../../context/SpaceContext';
 
-const ICON_CHOICES = ['Sparkles', 'MapPin', 'Utensils', 'Gift', 'Folder'];
+const FOLDER_ICONS = [
+  { id: 'folder', label: 'Folder', Icon: Folder },
+  { id: 'places', label: 'Places', Icon: MapPin },
+  { id: 'dates', label: 'Dates', Icon: CalendarHeart },
+  { id: 'gifts', label: 'Gifts', Icon: Gift },
+];
 
 export function FolderModal({ open, onClose }) {
-  const { setFolders, setActiveFolderId, notify } = useSpace();
+  const { setFolders, notify } = useSpace();
   const [name, setName] = useState('');
-  const [icon, setIcon] = useState('Sparkles');
+  const [icon, setIcon] = useState('folder');
   const [isPrivate, setIsPrivate] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
-    setName('');
-    setIcon('Sparkles');
-    setIsPrivate(false);
+    if (open) {
+      setName('');
+      setIcon('folder');
+      setIsPrivate(false);
+    }
   }, [open]);
 
   if (!open) return null;
 
-  const handleCreate = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name.trim()) return;
     setSaving(true);
     try {
-      const updatedFolders = await bookmarkService.createFolder({
+      const updated = await bookmarkService.createFolder({
         name: name.trim(),
         icon,
         isPrivate,
       });
-      setFolders(updatedFolders);
-      const newest = updatedFolders[updatedFolders.length - 1];
-      if (newest) setActiveFolderId(newest.id);
+      setFolders(updated);
       notify('Folder created');
       onClose();
     } finally {
@@ -49,34 +53,24 @@ export function FolderModal({ open, onClose }) {
       onClick={onClose}
     >
       <div
-        className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-black/10 p-5 sm:p-6 shadow-xl space-y-5"
+        className="bg-white w-full sm:max-w-md rounded-t-[32px] sm:rounded-[32px] border border-black/10 p-5 sm:p-7 shadow-2xl space-y-5"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-[#FAF8F5] border border-black/10 flex items-center justify-center">
-              <FolderPlus className="w-4 h-4 text-[#0A0A0A]" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-[#0A0A0A]">New folder</h2>
-              <p className="text-xs text-[#5C5852]">
-                Organize shared plans or keep a private surprise list.
-              </p>
-            </div>
-          </div>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-display text-2xl font-bold text-[#0A0A0A]">New folder</h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close modal"
-            className="p-2 rounded-full bg-[#FAF8F5] hover:bg-[#F3EFE9] text-[#0A0A0A] cursor-pointer"
+            aria-label="Close folder modal"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FAF8F5] text-[#5C5852] hover:bg-[#0A0A0A] hover:text-white transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleCreate} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-[#5C5852] mb-1.5">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C5852] mb-1.5">
               Folder name
             </label>
             <input
@@ -85,57 +79,55 @@ export function FolderModal({ open, onClose }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Weekend ideas"
-              className="w-full px-3.5 py-3 rounded-2xl bg-[#FAF8F5] border border-black/15 text-sm text-[#0A0A0A] focus:outline-none focus:border-[#0A0A0A]"
+              className="w-full rounded-2xl border border-black/15 bg-[#FAF8F5] px-4 py-3 text-sm text-[#0A0A0A] focus:outline-none focus:border-[#0A0A0A]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#5C5852] mb-1.5">
-              Category style
+            <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C5852] mb-1.5">
+              Icon
             </label>
-            <div className="flex flex-wrap gap-2">
-              {ICON_CHOICES.map((choice) => {
-                const active = icon === choice;
+            <div className="grid grid-cols-4 gap-2">
+              {FOLDER_ICONS.map(({ id, label, Icon }) => {
+                const active = icon === id;
                 return (
                   <button
-                    key={choice}
+                    key={id}
                     type="button"
-                    onClick={() => setIcon(choice)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                    onClick={() => setIcon(id)}
+                    className={`flex flex-col items-center justify-center gap-1 rounded-2xl border py-3 text-xs font-semibold transition cursor-pointer ${
                       active
                         ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
-                        : 'bg-[#FAF8F5] text-[#0A0A0A] border-black/12 hover:bg-[#F3EFE9]'
+                        : 'bg-[#FAF8F5] text-[#0A0A0A] border-black/10 hover:bg-[#F3EFE9]'
                     }`}
                   >
-                    {choice}
+                    <Icon className="w-4 h-4" />
+                    <span>{label}</span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <label className="flex items-center justify-between gap-3 bg-[#FAF8F5] border border-black/10 rounded-2xl px-3.5 py-3 cursor-pointer">
-            <div className="flex items-center gap-2.5">
-              <Lock className="w-4 h-4 text-[#0A0A0A]" />
-              <div>
-                <p className="text-xs font-semibold text-[#0A0A0A]">Private to me</p>
-                <p className="text-[11px] text-[#5C5852]">
-                  Hidden from your partner until you reveal it
-                </p>
-              </div>
+          <label className="flex items-start justify-between gap-3 rounded-2xl bg-[#FAF8F5] border border-black/10 p-3.5 cursor-pointer">
+            <div>
+              <p className="text-xs font-semibold text-[#0A0A0A]">Private / surprise folder</p>
+              <p className="text-[11px] text-[#5C5852] mt-0.5">
+                Hide items from your partner until revealed.
+              </p>
             </div>
             <input
               type="checkbox"
               checked={isPrivate}
               onChange={(e) => setIsPrivate(e.target.checked)}
-              className="accent-[#0A0A0A] w-4 h-4"
+              className="mt-0.5 h-4 w-4 accent-[#0A0A0A]"
             />
           </label>
 
           <button
             type="submit"
             disabled={saving}
-            className="w-full py-3.5 px-4 rounded-2xl bg-[#0A0A0A] hover:bg-black/85 text-white text-sm font-semibold transition cursor-pointer"
+            className="w-full rounded-2xl bg-[#0A0A0A] py-3 text-sm font-semibold text-white hover:bg-black/85 transition cursor-pointer"
           >
             {saving ? 'Creating...' : 'Create folder'}
           </button>
