@@ -1,8 +1,30 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AVATAR_STYLES } from '../../data/seedData';
 import { authService } from '../../services';
 import { useSpace } from '../../context/SpaceContext';
 import { AvatarUploader } from '../../components/ui/AvatarUploader';
+
+const FALLBACK_TIMEZONES = [
+  'Africa/Nairobi',
+  'Europe/Oslo',
+  'Europe/London',
+  'America/New_York',
+  'America/Chicago',
+  'America/Los_Angeles',
+  'Asia/Tokyo',
+  'UTC',
+];
+
+function getAllTimezones() {
+  try {
+    if (typeof Intl !== 'undefined' && typeof Intl.supportedValuesOf === 'function') {
+      return Intl.supportedValuesOf('timeZone');
+    }
+  } catch {
+    // Fallback when Intl.supportedValuesOf is unavailable
+  }
+  return FALLBACK_TIMEZONES;
+}
 
 export function ProfileSetupView() {
   const { session, setSession, notify } = useSpace();
@@ -10,6 +32,11 @@ export function ProfileSetupView() {
     session?.user?.timezone ||
     Intl.DateTimeFormat().resolvedOptions().timeZone ||
     'Africa/Nairobi';
+
+  const allTimezones = useMemo(() => {
+    const list = getAllTimezones();
+    return list.includes(detectedTz) ? list : [detectedTz, ...list];
+  }, [detectedTz]);
 
   const [name, setName] = useState(session?.user?.name || '');
   const [timezone, setTimezone] = useState(detectedTz);
@@ -45,7 +72,7 @@ export function ProfileSetupView() {
     e.preventDefault();
     const updatedUser = await authService.updateProfile({
       name: name.trim() || 'G',
-      timezone: timezone.trim() || detectedTz,
+      timezone: timezone || detectedTz,
       avatarStyle,
       customStatusAvatars: customAvatars,
     });
@@ -63,10 +90,7 @@ export function ProfileSetupView() {
       className="bg-white rounded-3xl border border-black/10 shadow-sm p-6 sm:p-8 w-full max-w-[460px] mx-auto space-y-5"
     >
       <div>
-        <h2 className="text-2xl font-bold text-[#0A0A0A]">Your profile</h2>
-        <p className="text-xs text-[#5C5852] mt-1">
-          Used to display each other&apos;s local times and status avatars.
-        </p>
+        <h2 className="font-display text-2xl font-bold text-[#0A0A0A]">Your profile</h2>
       </div>
 
       <div>
@@ -83,17 +107,47 @@ export function ProfileSetupView() {
       </div>
 
       <div>
-        <label className="block text-xs font-medium text-[#5C5852] mb-1.5">
+        <label htmlFor="profile-timezone-select" className="block text-xs font-medium text-[#5C5852] mb-1.5">
           Timezone
         </label>
-        <input
-          type="text"
+        <select
+          id="profile-timezone-select"
           value={timezone}
           onChange={(e) => setTimezone(e.target.value)}
           className="w-full px-4 py-3 rounded-2xl bg-[#FAF8F5] border border-black/15 text-sm text-[#0A0A0A] focus:outline-none focus:border-[#0A0A0A]"
-        />
+        >
+          {allTimezones.map((tz) => (
+            <option key={tz} value={tz}>
+              {tz}
+            </option>
+          ))}
+        </select>
       </div>
 
+      <div>
+        <label className="block text-xs font-medium text-[#5C5852] mb-2">
+          Avatar style
+        </label>
+        <div className="grid grid-cols-3 gap-2.5">
+          {AVATAR_STYLES.map((style) => {
+            const active = avatarStyle === style.id;
+            return (
+              <button
+                key={style.id}
+                type="button"
+                onClick={() => setAvatarStyle(style.id)}
+                className={`py-3 px-2 rounded-2xl border text-xs font-semibold transition cursor-pointer ${
+                  active
+                    ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
+                    : 'border-black/15 bg-[#FAF8F5] text-[#0A0A0A] hover:bg-[#F3EFE9]'
+                }`}
+              >
+                {style.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       <AvatarUploader
         styleId={avatarStyle}
