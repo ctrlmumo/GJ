@@ -1,10 +1,8 @@
-/* Renders the liquid-glass navigation bar across desktop (lg:), tablet (md: compact rail), and mobile (floating bottom dock with gj-safe-bottom), using Bookmark (renamed from Together) and giving quick access to Profile/Settings */
-
 import React from 'react';
-import { Bookmark, Calendar, Clock, Home, Settings } from 'lucide-react';
+import { Bookmark, Calendar, Clock, Home, Settings, User } from 'lucide-react';
 import { useSpace } from '../../context/SpaceContext';
 
-const NAV_ITEMS = [
+const PRIMARY_NAV_ITEMS = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'calendar', label: 'Calendar', icon: Calendar },
   { id: 'countdowns', label: 'Countdowns', icon: Clock },
@@ -13,8 +11,11 @@ const NAV_ITEMS = [
 
 export function LiquidGlassNav() {
   const { activeTab, navigateTab, session, setSession } = useSpace();
+  const currentStep = session?.onboardingStep || 'app';
   const userName = session?.user?.name || 'G';
   const timezone = session?.user?.timezone || 'Africa/Nairobi';
+
+  const isProfileActive = currentStep === 'profile' || activeTab === 'profile';
 
   const openProfileSettings = () => {
     if (!session) return;
@@ -42,8 +43,8 @@ export function LiquidGlassNav() {
 
             {/* Nav Items */}
             <nav aria-label="Primary navigation" className="flex flex-col gap-1.5">
-              {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-                const isActive = activeTab === id;
+              {PRIMARY_NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+                const isActive = !isProfileActive && activeTab === id;
                 return (
                   <button
                     key={id}
@@ -64,53 +65,89 @@ export function LiquidGlassNav() {
           </div>
 
           {/* Bottom User Profile Pill */}
-          <div className="bg-white/85 border border-black/8 rounded-2xl p-3 flex items-center justify-between gap-2.5">
+          <button
+            type="button"
+            onClick={openProfileSettings}
+            title="Profile & 421×421 PNGs"
+            className={`w-full text-left border rounded-2xl p-3 flex items-center justify-between gap-2.5 transition cursor-pointer ${
+              isProfileActive
+                ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
+                : 'bg-white/85 hover:bg-white border-black/8 text-[#0A0A0A]'
+            }`}
+          >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-full bg-[#0A0A0A] text-white text-xs font-bold flex items-center justify-center shrink-0">
+              <div
+                className={`w-9 h-9 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+                  isProfileActive
+                    ? 'bg-white text-[#0A0A0A]'
+                    : 'bg-[#0A0A0A] text-white'
+                }`}
+              >
                 {userName.charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#0A0A0A] truncate">You</p>
-                <p className="text-[11px] text-[#5C5852] truncate">{timezone}</p>
+                <p className="text-xs font-semibold truncate">
+                  {userName === 'G' ? 'You' : userName}
+                </p>
+                <p
+                  className={`text-[11px] truncate ${
+                    isProfileActive ? 'text-white/70' : 'text-[#5C5852]'
+                  }`}
+                >
+                  {timezone}
+                </p>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={openProfileSettings}
-              title="Profile & 421×421 PNGs"
-              className="p-2 rounded-xl hover:bg-[#FAF8F5] text-[#5C5852] hover:text-[#0A0A0A] transition cursor-pointer shrink-0"
+            <span
+              className={`p-2 rounded-xl shrink-0 ${
+                isProfileActive ? 'text-white' : 'text-[#5C5852]'
+              }`}
             >
               <Settings className="w-4 h-4" />
-            </button>
-          </div>
+            </span>
+          </button>
         </div>
       </aside>
 
-      {/* Mobile Liquid Glass Floating Bottom Dock */}
-      <div className="md:hidden fixed inset-x-0 bottom-0 z-40 px-3 gj-safe-bottom pointer-events-none">
+      {/* Mobile Liquid Glass Floating Bottom Dock (All 5 Tabs) */}
+      <div className="md:hidden fixed inset-x-0 bottom-0 z-40 px-2.5 gj-safe-bottom pointer-events-none">
         <nav
           aria-label="Mobile navigation"
-          className="gj-liquid-glass pointer-events-auto mx-auto max-w-md rounded-full px-2 py-1.5 flex items-center justify-between gap-1"
+          className="gj-liquid-glass pointer-events-auto mx-auto max-w-md rounded-full px-1.5 py-1.5 flex items-center justify-between gap-0.5"
         >
-          {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-            const isActive = activeTab === id;
+          {PRIMARY_NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+            const isActive = !isProfileActive && activeTab === id;
             return (
               <button
                 key={id}
                 type="button"
                 onClick={() => navigateTab(id)}
-                className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-2 rounded-full text-[11px] font-medium transition cursor-pointer ${
+                className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-full text-[10px] font-medium transition cursor-pointer ${
                   isActive
                     ? 'bg-[#0A0A0A] text-white'
                     : 'text-[#0A0A0A]/80 hover:bg-white/60'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                <span className="truncate">{label}</span>
+                <span className="truncate max-w-full">{label}</span>
               </button>
             );
           })}
+
+          {/* 5th Tab: Profile Settings */}
+          <button
+            type="button"
+            onClick={openProfileSettings}
+            className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-full text-[10px] font-medium transition cursor-pointer ${
+              isProfileActive
+                ? 'bg-[#0A0A0A] text-white'
+                : 'text-[#0A0A0A]/80 hover:bg-white/60'
+            }`}
+          >
+            <User className="w-4 h-4 shrink-0" />
+            <span className="truncate max-w-full">Profile</span>
+          </button>
         </nav>
       </div>
     </>
