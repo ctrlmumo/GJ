@@ -94,30 +94,6 @@ export function ProfileSetupView() {
         />
       </div>
 
-      <div>
-        <label className="block text-xs font-medium text-[#5C5852] mb-2">
-          Avatar style
-        </label>
-        <div className="grid grid-cols-3 gap-2.5">
-          {AVATAR_STYLES.map((style) => {
-            const active = avatarStyle === style.id;
-            return (
-              <button
-                key={style.id}
-                type="button"
-                onClick={() => setAvatarStyle(style.id)}
-                className={`py-3 px-2 rounded-2xl border text-xs font-semibold transition cursor-pointer ${
-                  active
-                    ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
-                    : 'border-black/15 bg-[#FAF8F5] text-[#0A0A0A] hover:bg-[#F3EFE9]'
-                }`}
-              >
-                {style.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
 
       <AvatarUploader
         styleId={avatarStyle}
