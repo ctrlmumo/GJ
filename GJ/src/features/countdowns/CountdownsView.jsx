@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { ChevronRight, Pin, Plus, Repeat } from 'lucide-react';
+import { countdownService } from '../../services';
 import { useSpace } from '../../context/SpaceContext';
 import { CountdownModal } from '../../components/modals/CountdownModal';
 
@@ -27,7 +28,7 @@ function formatEventDate(targetIso) {
 }
 
 export function CountdownsView() {
-  const { countdowns } = useSpace();
+  const { countdowns, setCountdowns, notify } = useSpace();
   const [, setTick] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCountdown, setSelectedCountdown] = useState(null);
@@ -37,11 +38,10 @@ export function CountdownsView() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const heroCountdown =
-    countdowns.find((c) => c.pinned) || countdowns[0] || null;
+  const heroCountdown = countdowns.find((c) => c.pinned) || null;
   const otherEvents = heroCountdown
     ? countdowns.filter((c) => c.id !== heroCountdown.id)
-    : [];
+    : countdowns;
 
   const openCreate = () => {
     setSelectedCountdown(null);
@@ -51,6 +51,15 @@ export function CountdownsView() {
   const openEdit = (cd) => {
     setSelectedCountdown(cd);
     setModalOpen(true);
+  };
+
+  const handleUnpin = async (e, id) => {
+    e.stopPropagation();
+    const updated = countdownService.unpinCountdown
+      ? await countdownService.unpinCountdown(id)
+      : countdowns.map((c) => (c.id === id ? { ...c, pinned: false } : c));
+    setCountdowns(updated);
+    notify?.('Unpinned');
   };
 
   const heroParts = heroCountdown ? computeParts(heroCountdown.targetDate) : null;
@@ -63,9 +72,6 @@ export function CountdownsView() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0A0A0A]">
             Countdowns
           </h1>
-          <p className="text-xs sm:text-sm text-[#5C5852]">
-            Shared dates and personal milestones.
-          </p>
         </div>
 
         <button
@@ -82,33 +88,30 @@ export function CountdownsView() {
       {heroCountdown && heroParts ? (
         <section
           onClick={() => openEdit(heroCountdown)}
-          className="bg-white hover:bg-[#FAF8F5] rounded-3xl border border-black/10 p-5 sm:p-7 shadow-xs transition cursor-pointer relative"
+          className="bg-[#0A0A0A] hover:bg-black/90 text-white rounded-3xl border border-black/10 p-5 sm:p-7 shadow-xs transition cursor-pointer relative"
         >
-          {/* Top-right Pin Button */}
+          {/* Top-right Unpin Button */}
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              openEdit(heroCountdown);
-            }}
-            title="Pinned countdown"
-            aria-label="Pinned countdown"
-            className="absolute top-5 right-5 w-9 h-9 rounded-full bg-[#FAF8F5] border border-black/10 flex items-center justify-center text-[#FF6B4A]"
+            onClick={(e) => handleUnpin(e, heroCountdown.id)}
+            title="Unpin countdown"
+            aria-label="Unpin countdown"
+            className="absolute top-5 right-5 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-[#FF6B4A] transition cursor-pointer"
           >
             <Pin className="w-4 h-4 fill-[#FF6B4A]" />
           </button>
 
           <div className="pr-12">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#0A0A0A] text-white">
+              <span className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white text-[#0A0A0A]">
                 {heroCountdown.scope}
               </span>
-              <span className="text-xs text-[#5C5852]">
+              <span className="text-xs text-white/70">
                 {heroCountdown.category} &middot; {formatEventDate(heroCountdown.targetDate)}
               </span>
             </div>
 
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#0A0A0A] mt-2">
+            <h2 className="text-2xl sm:text-3xl font-bold text-white mt-2">
               {heroCountdown.title}
             </h2>
           </div>
@@ -122,12 +125,12 @@ export function CountdownsView() {
             ].map((unit) => (
               <div
                 key={unit.label}
-                className="rounded-2xl bg-[#FAF8F5] border border-black/8 py-3 sm:py-4 px-1"
+                className="rounded-2xl bg-white/10 border border-white/10 py-3 sm:py-4 px-1"
               >
-                <p className="text-2xl sm:text-3xl font-bold text-[#0A0A0A] tabular-nums">
+                <p className="text-2xl sm:text-3xl font-bold text-white tabular-nums">
                   {String(unit.value).padStart(2, '0')}
                 </p>
-                <p className="text-[11px] sm:text-xs text-[#5C5852] mt-0.5">
+                <p className="text-[11px] sm:text-xs text-white/70 mt-0.5">
                   {unit.label}
                 </p>
               </div>
