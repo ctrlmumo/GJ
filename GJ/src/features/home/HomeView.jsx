@@ -97,10 +97,6 @@ export function HomeView() {
             &middot; Nairobi &amp; Oslo
           </p>
         </div>
-
-        <span className="text-xs font-medium px-3.5 py-1.5 rounded-full bg-white/85 border border-black/8 text-[#5C5852] shrink-0">
-          Synced live
-        </span>
       </div>
 
       {/* Top Row: Partner Card + Today Timeline Card (2-Column Grid on Desktop) */}
