@@ -1,6 +1,9 @@
 /* A clean fetch wrapper for future Django REST API integration, including auth token handling and normalized errors */
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/+$/, '');
+const BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL ??
+  (import.meta.env.DEV ? 'http://localhost:8000' : '')
+).replace(/\/+$/, '');
 const TOKEN_KEY = 'gj_auth_token_v1';
 
 export function getAuthToken() {
