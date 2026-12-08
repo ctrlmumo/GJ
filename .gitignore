@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.example
+todo.md
+node_modules/
+server/node_modules/
