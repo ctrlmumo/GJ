@@ -32,6 +32,7 @@ for (const svc of services) {
     cwd: svc.cwd,
     env: process.env,
     stdio: ['ignore', 'pipe', 'pipe'],
+    shell: process.platform === 'win32',
   });
   prefixStream(child.stdout, svc.name, svc.color);
   prefixStream(child.stderr, svc.name, svc.color);
