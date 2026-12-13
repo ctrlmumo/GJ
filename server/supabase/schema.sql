@@ -90,6 +90,7 @@ create table public.countdowns (
   target_date timestamptz not null,
   category text not null default 'Meeting',
   scope text not null default 'Shared' check (scope in ('Shared','Personal')),
+  is_revealed boolean not null default false,
   repeat_yearly boolean not null default false,
   pinned boolean not null default false,
   created_at timestamptz not null default now()

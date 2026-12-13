@@ -12,53 +12,73 @@ function normalizePin(list, pinnedId) {
   }));
 }
 
+function getStoredCountdowns() {
+  return readStore(COUNTDOWNS_KEY, seedCountdowns);
+}
+
+function visibleCountdowns(list) {
+  return list.filter(
+    (item) => item.scope !== 'Personal' || item.createdBy === 'usr_g' || item.isRevealed
+  );
+}
+
 const mockCountdownService = {
   async listCountdowns() {
-    const list = readStore(COUNTDOWNS_KEY, seedCountdowns);
-    return list;
+    return visibleCountdowns(getStoredCountdowns());
   },
 
   async createCountdown(payload) {
-    const list = await this.listCountdowns();
+    const list = getStoredCountdowns();
     const created = {
       id: `cd_${Date.now()}`,
       title: (payload.title || '').trim() || 'Countdown',
       targetDate: payload.targetDate,
       category: payload.category || 'Meeting',
       scope: payload.scope || 'Shared',
+      isPrivate: payload.scope === 'Personal',
+      isRevealed: payload.scope === 'Personal' && Boolean(payload.isRevealed),
+      createdBy: 'usr_g',
+      canEdit: true,
       pinned: Boolean(payload.pinned),
       repeatYearly: Boolean(payload.repeatYearly),
     };
     const nextList = created.pinned ? normalizePin([...list, created], created.id) : [...list, created];
     writeStore(COUNTDOWNS_KEY, nextList);
-    return nextList;
+    return visibleCountdowns(nextList);
   },
 
   async updateCountdown(id, patch) {
-    const list = await this.listCountdowns();
-    let nextList = list.map((item) => (item.id === id ? { ...item, ...patch } : item));
+    const list = getStoredCountdowns();
+    let nextList = list.map((item) => (item.id === id ? {
+      ...item,
+      ...patch,
+      isPrivate: (patch.scope || item.scope) === 'Personal',
+      isRevealed: (patch.scope || item.scope) === 'Personal'
+        ? patch.isRevealed !== undefined ? Boolean(patch.isRevealed) : item.isRevealed
+        : false,
+    } : item));
     if (patch.pinned) {
       nextList = normalizePin(nextList, id);
     }
     writeStore(COUNTDOWNS_KEY, nextList);
-    return nextList;
+    return visibleCountdowns(nextList);
   },
 
   async pinCountdown(id) {
-    const list = await this.listCountdowns();
+    const list = getStoredCountdowns();
     const nextList = normalizePin(list, id);
     writeStore(COUNTDOWNS_KEY, nextList);
-    return nextList;
+    return visibleCountdowns(nextList);
   },
 
   async deleteCountdown(id) {
-    const list = await this.listCountdowns();
+    const list = getStoredCountdowns();
     const remaining = list.filter((item) => item.id !== id);
     if (remaining.length > 0 && !remaining.some((item) => item.pinned)) {
       remaining[0].pinned = true;
     }
     writeStore(COUNTDOWNS_KEY, remaining);
-    return remaining;
+    return visibleCountdowns(remaining);
   },
 };
 

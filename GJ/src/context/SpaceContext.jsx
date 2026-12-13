@@ -104,8 +104,12 @@ export function SpaceProvider({ children }) {
           return { ...next, onboardingStep };
         });
         if (hasPartner) {
-          const nextAvailability = await calendarService.getAvailabilityMap();
+          const [nextAvailability, nextCountdowns] = await Promise.all([
+            calendarService.getAvailabilityMap(),
+            countdownService.listCountdowns(),
+          ]);
           setAvailabilityMap(nextAvailability);
+          setCountdowns(nextCountdowns);
         }
         if (!hasPartner && next?.partner) {
           await hydrateSpaceData();

@@ -22,6 +22,12 @@ create policy "Space members read space data" on public.itineraries
   for all using (space_id = public.my_space_id())
   with check (space_id = public.my_space_id());
 
+create policy "Read visible countdowns" on public.countdowns
+  for select using (
+    space_id = public.my_space_id()
+    and (scope = 'Shared' or created_by = auth.uid() or is_revealed = true)
+  );
+
 -- Surprise folder protection: partner cannot see items until revealed
 create policy "Read visible bookmark items" on public.bookmark_items
   for select using (

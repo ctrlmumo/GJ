@@ -1,7 +1,7 @@
 /* Handles both creating a new countdown (countdown = null) and viewing/editing/pinning/deleting an existing countdown (countdown = { ... }) */
 
-import React, { useEffect, useState } from 'react';
-import { Pencil, Pin, Trash2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Pencil, Pin, Trash2 } from 'lucide-react';
 import { countdownService } from '../../services';
 import { useSpace } from '../../context/SpaceContext';
 
@@ -33,12 +33,14 @@ function getBreakdown(targetIso) {
 export function CountdownModal({ open, onClose, countdown = null }) {
   const { setCountdowns, notify } = useSpace();
   const isExisting = Boolean(countdown);
+  const canEdit = !countdown || countdown.canEdit !== false;
 
   const [editingOpen, setEditingOpen] = useState(!countdown);
   const [title, setTitle] = useState('');
   const [targetLocal, setTargetLocal] = useState('2026-12-20T18:00');
   const [category, setCategory] = useState('Meeting');
   const [scope, setScope] = useState('Shared');
+  const [isRevealed, setIsRevealed] = useState(false);
   const [repeatYearly, setRepeatYearly] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -51,6 +53,7 @@ export function CountdownModal({ open, onClose, countdown = null }) {
       setTargetLocal(toDatetimeLocalValue(countdown.targetDate));
       setCategory(countdown.category || 'Meeting');
       setScope(countdown.scope || 'Shared');
+      setIsRevealed(Boolean(countdown.isRevealed));
       setRepeatYearly(Boolean(countdown.repeatYearly));
       setPinned(Boolean(countdown.pinned));
     } else {
@@ -59,6 +62,7 @@ export function CountdownModal({ open, onClose, countdown = null }) {
       setTargetLocal('2026-12-25T18:00');
       setCategory('Meeting');
       setScope('Shared');
+      setIsRevealed(false);
       setRepeatYearly(false);
       setPinned(false);
     }
@@ -68,6 +72,7 @@ export function CountdownModal({ open, onClose, countdown = null }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!canEdit) return;
     if (!title.trim() || !targetLocal) return;
     setSaving(true);
     try {
@@ -76,6 +81,7 @@ export function CountdownModal({ open, onClose, countdown = null }) {
         targetDate: new Date(targetLocal).toISOString(),
         category,
         scope,
+        isRevealed,
         repeatYearly,
         pinned,
       };
@@ -92,7 +98,7 @@ export function CountdownModal({ open, onClose, countdown = null }) {
   };
 
   const handlePinNow = async () => {
-    if (!countdown) return;
+    if (!countdown || !canEdit) return;
     const updatedList = await countdownService.pinCountdown(countdown.id);
     setCountdowns(updatedList);
     notify('Pinned to Home screen');
@@ -100,7 +106,7 @@ export function CountdownModal({ open, onClose, countdown = null }) {
   };
 
   const handleDelete = async () => {
-    if (!countdown) return;
+    if (!countdown || !canEdit) return;
     const updatedList = await countdownService.deleteCountdown(countdown.id);
     setCountdowns(updatedList);
     notify('Countdown deleted');
@@ -137,6 +143,12 @@ export function CountdownModal({ open, onClose, countdown = null }) {
           </button>
         </div>
 
+        {isExisting && countdown.isPrivate ? (
+          <p className="text-xs text-[#5C5852]">
+            {countdown.isRevealed ? 'Private countdown · revealed to your partner' : 'Private countdown'}
+          </p>
+        ) : null}
+
         {/* Prototype Dark Countdown Timer Block when viewing an existing event */}
         {isExisting && parts ? (
           <div className="rounded-[24px] bg-[#0A0A0A] p-5 sm:p-6 text-white space-y-4">
@@ -170,7 +182,7 @@ export function CountdownModal({ open, onClose, countdown = null }) {
           </div>
         ) : null}
 
-        {editingOpen ? (
+        {editingOpen && canEdit ? (
           <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl bg-[#FAF8F5]/80 border border-black/10 p-4">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C5852] mb-1">
@@ -234,6 +246,23 @@ export function CountdownModal({ open, onClose, countdown = null }) {
               </div>
             </div>
 
+            {scope === 'Personal' ? (
+              <label className="flex items-start gap-2.5 text-xs font-medium text-[#0A0A0A] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isRevealed}
+                  onChange={(e) => setIsRevealed(e.target.checked)}
+                  className="accent-[#0A0A0A] w-4 h-4 mt-0.5"
+                />
+                <span>
+                  Reveal to my partner
+                  <span className="block text-[11px] text-[#5C5852] mt-0.5">
+                    This countdown stays private until you choose to reveal it.
+                  </span>
+                </span>
+              </label>
+            ) : null}
+
             <div className="flex items-center justify-between gap-3 pt-1 text-xs font-medium text-[#0A0A0A]">
               <label className="inline-flex items-center gap-2 cursor-pointer">
                 <input
@@ -265,7 +294,7 @@ export function CountdownModal({ open, onClose, countdown = null }) {
           </form>
         ) : null}
 
-        {isExisting ? (
+        {isExisting && canEdit ? (
           <div className="grid grid-cols-3 gap-2.5 pt-2 border-t border-black/8">
             <button
               type="button"
