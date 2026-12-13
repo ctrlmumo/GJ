@@ -7,6 +7,18 @@ import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 
+function getClientOrigin(req) {
+  if (req.headers.origin && !/^https?:\/\/localhost(?::\d+)?$/i.test(req.headers.origin)) {
+    return req.headers.origin.replace(/\/+$/, '');
+  }
+  const forwardedHost = req.headers['x-forwarded-host'] || req.headers.host;
+  if (forwardedHost && !/^localhost(?::\d+)?$/i.test(forwardedHost)) {
+    const proto = req.headers['x-forwarded-proto'] || 'https';
+    return `${proto}://${forwardedHost}`.replace(/\/+$/, '');
+  }
+  return env.clientUrl;
+}
+
 router.get('/session', requireAuth, async (req, res) => {
   try {
     const payload = await buildSessionPayload(req.user);
@@ -30,7 +42,7 @@ router.post('/magic-link', async (req, res) => {
       type: 'magiclink',
       email,
       options: {
-        redirectTo: `${env.clientUrl}/auth/callback`,
+        redirectTo: `${getClientOrigin(req)}/auth/callback`,
       },
     });
 
@@ -94,7 +106,7 @@ router.post('/signup', async (req, res) => {
       email,
       options: {
         data: { full_name: name || email.split('@')[0] },
-        redirectTo: `${env.clientUrl}/auth/callback`,
+        redirectTo: `${getClientOrigin(req)}/auth/callback`,
       },
     });
 
@@ -138,7 +150,7 @@ router.post('/google', async (req, res) => {
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${env.clientUrl}/auth/callback?mode=${encodeURIComponent(mode)}`,
+        redirectTo: `${getClientOrigin(req)}/auth/callback?mode=${encodeURIComponent(mode)}`,
         skipBrowserRedirect: true,
       },
     });
