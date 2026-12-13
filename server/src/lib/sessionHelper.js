@@ -79,17 +79,35 @@ export async function buildSessionPayload(authUser) {
 
       const partnerMember = (members || []).find((m) => m.user_id !== authUser.id);
       if (partnerMember) {
-        const [{ data: partnerProfile }, { data: partnerStatus }] = await Promise.all([
-          supabase.from('profiles').select('*').eq('id', partnerMember.user_id).single(),
-          supabase.from('user_live_status').select('*').eq('user_id', partnerMember.user_id).maybeSingle(),
-        ]);
+        const [{ data: partnerProfile }, { data: partnerStatus }, { data: partnerAvatarRows }] =
+          await Promise.all([
+            supabase.from('profiles').select('*').eq('id', partnerMember.user_id).single(),
+            supabase.from('user_live_status').select('*').eq('user_id', partnerMember.user_id).maybeSingle(),
+            supabase
+              .from('user_status_avatars')
+              .select('style_id, status_id, image_url')
+              .eq('user_id', partnerMember.user_id),
+          ]);
 
         if (partnerProfile) {
+          const partnerCustomAvatars = {
+            classic_smile: {},
+            warm_editorial: {},
+            soft_studio: {},
+          };
+          for (const row of partnerAvatarRows || []) {
+            if (!partnerCustomAvatars[row.style_id]) {
+              partnerCustomAvatars[row.style_id] = {};
+            }
+            partnerCustomAvatars[row.style_id][row.status_id] = row.image_url;
+          }
+
           partner = {
             id: partnerProfile.id,
             name: partnerProfile.name,
             timezone: partnerProfile.timezone,
             avatarStyle: partnerProfile.avatar_style,
+            customStatusAvatars: partnerCustomAvatars,
             status: partnerStatus?.status || 'free',
             note: partnerStatus?.note || '',
             activeUntil: partnerStatus?.active_until || null,

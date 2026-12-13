@@ -65,7 +65,7 @@ export function HomeView() {
 
   const partner = session?.partner || null;
   const hasPartner = Boolean(partner);
-  const inviteCode = session?.space?.inviteCode || 'GJ-749K';
+  const inviteCode = session?.space?.code || session?.space?.inviteCode || '';
 
   const partnerStatusObj =
     STATUS_OPTIONS.find((s) => s.id === partner?.status) || STATUS_OPTIONS[0];
@@ -75,6 +75,9 @@ export function HomeView() {
   const activeStyle = session?.user?.avatarStyle || 'classic_smile';
   const myAvatarPng =
     session?.user?.customStatusAvatars?.[activeStyle]?.[myStatusObj.id] || '';
+  const partnerStyle = partner?.avatarStyle || 'classic_smile';
+  const partnerAvatarPng =
+    partner?.customStatusAvatars?.[partnerStyle]?.[partnerStatusObj.id] || '';
 
   const todayKey = useMemo(() => {
     const d = new Date();
@@ -118,7 +121,7 @@ export function HomeView() {
               day: 'numeric',
               month: 'long',
             }).format(new Date())}{' '}
-            &middot; {session?.user?.timezone || 'Africa/Nairobi'}
+            &middot; {session?.user?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'}
             {partner?.timezone ? ` · ${partner.timezone}` : ''}
           </p>
         </div>
@@ -143,12 +146,13 @@ export function HomeView() {
 
             <div className="flex items-center justify-between gap-2 pt-1">
               <span className="rounded-xl bg-white border border-black/10 px-3 py-2 font-mono text-xs font-semibold tracking-wider text-[#0A0A0A]">
-                {inviteCode}
+                {inviteCode || 'Generating code...'}
               </span>
               <button
                 type="button"
+                disabled={!inviteCode}
                 onClick={handleCopyInvite}
-                className="rounded-xl bg-[#0A0A0A] hover:bg-black/85 px-4 py-2 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition cursor-pointer"
+                className="rounded-xl bg-[#0A0A0A] hover:bg-black/85 disabled:opacity-50 px-4 py-2 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition cursor-pointer"
               >
                 Copy
               </button>
@@ -156,7 +160,7 @@ export function HomeView() {
           </section>
         ) : (
           <section className="bg-white rounded-[28px] border border-black/6 p-6 sm:p-7 shadow-xs flex items-center gap-5">
-            <StatusFace status={partner.status} size="lg" />
+            <StatusFace status={partner.status} pngUrl={partnerAvatarPng} size="lg" />
             <div className="min-w-0">
               <p className="text-xs font-medium text-[#5C5852]">Partner</p>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0A0A0A] mt-0.5 truncate">

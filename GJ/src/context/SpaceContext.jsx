@@ -87,21 +87,29 @@ export function SpaceProvider({ children }) {
     }
   }, [loading, isAuthenticated, spaceId, hydrateSpaceData]);
 
-  // Poll for partner joining while waiting (1 of 2 joined)
+  // Poll for partner joining (every 6s) and live partner status/avatar updates (every 15s)
   const hasPartner = Boolean(session?.partner);
   useEffect(() => {
-    if (!isAuthenticated || !spaceId || hasPartner) return undefined;
+    if (!isAuthenticated || !spaceId) return undefined;
+    const intervalMs = hasPartner ? 15000 : 6000;
     const timer = window.setInterval(async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       try {
         const next = await authService.getSession();
-        if (next?.partner) {
-          setSession(next);
+        if (!next?.isAuthenticated) return;
+        setSession((prev) => {
+          if (!prev) return next;
+          // Preserve onboardingStep if user is currently editing profile
+          const onboardingStep = prev.onboardingStep === 'profile' ? 'profile' : next.onboardingStep;
+          return { ...next, onboardingStep };
+        });
+        if (!hasPartner && next?.partner) {
           await hydrateSpaceData();
         }
       } catch {
         // Ignore transient polling errors
       }
-    }, 6000);
+    }, intervalMs);
     return () => window.clearInterval(timer);
   }, [isAuthenticated, spaceId, hasPartner, hydrateSpaceData]);
 
