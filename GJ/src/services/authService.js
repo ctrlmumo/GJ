@@ -211,10 +211,12 @@ const apiAuthService = {
   createSpace: () => httpClient.post('/api/spaces/', {}),
   joinSpace: (code) => httpClient.post('/api/spaces/join/', { code }),
   updateProfile: (profilePatch) => httpClient.patch('/api/profile/', profilePatch),
-  setOnboardingStep: async (step) => ({
-    ...UNAUTHENTICATED_SESSION,
-    onboardingStep: step,
-  }),
+  setOnboardingStep: async (step) => {
+    const current = readStore(SESSION_KEY, UNAUTHENTICATED_SESSION);
+    const next = { ...current, onboardingStep: step };
+    writeStore(SESSION_KEY, next);
+    return next;
+  },
   logout: async () => {
     try {
       await httpClient.post('/api/auth/logout/', {});

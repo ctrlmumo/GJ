@@ -28,18 +28,25 @@ function getAllTimezones() {
 
 export function ProfileSetupView() {
   const { session, setSession, notify } = useSpace();
+  const browserTz =
+    typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
+  const storedTz = session?.user?.timezone;
   const detectedTz =
-    session?.user?.timezone ||
-    Intl.DateTimeFormat().resolvedOptions().timeZone ||
-    'Africa/Nairobi';
+    (storedTz && storedTz !== 'UTC' ? storedTz : '') ||
+    browserTz ||
+    storedTz ||
+    'UTC';
 
   const allTimezones = useMemo(() => {
     const list = getAllTimezones();
     return list.includes(detectedTz) ? list : [detectedTz, ...list];
   }, [detectedTz]);
 
-  const [name, setName] = useState(session?.user?.name || '');
+  const defaultName =
+    session?.user?.name || session?.user?.email?.split('@')[0] || '';
+  const [name, setName] = useState(defaultName);
   const [timezone, setTimezone] = useState(detectedTz);
+  const [saving, setSaving] = useState(false);
   const [avatarStyle, setAvatarStyle] = useState(
     session?.user?.avatarStyle || AVATAR_STYLES[0].id
   );
@@ -70,18 +77,24 @@ export function ProfileSetupView() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    const updatedUser = await authService.updateProfile({
-      name: name.trim() || 'G',
-      timezone: timezone || detectedTz,
-      avatarStyle,
-      customStatusAvatars: customAvatars,
-    });
-    const nextSession = await authService.setOnboardingStep('app');
-    setSession({
-      ...nextSession,
-      user: updatedUser.user || nextSession.user,
-    });
-    notify('Profile saved');
+    setSaving(true);
+    try {
+      const nextSession = await authService.updateProfile({
+        name: name.trim() || defaultName || 'User',
+        timezone: timezone || detectedTz,
+        avatarStyle,
+        customStatusAvatars: customAvatars,
+      });
+      setSession({
+        ...nextSession,
+        onboardingStep: 'app',
+      });
+      notify('Profile saved');
+    } catch (err) {
+      notify(err?.message || 'Could not save profile');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (

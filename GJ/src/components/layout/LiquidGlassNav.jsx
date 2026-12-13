@@ -9,11 +9,27 @@ const PRIMARY_NAV_ITEMS = [
   { id: 'bookmark', label: 'Bookmark', icon: Bookmark },
 ];
 
+function getInitials(name, email) {
+  const source = (name || '').trim() || (email ? email.split('@')[0] : '');
+  if (!source) return 'U';
+  const parts = source.split(/[\s._-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
 export function LiquidGlassNav() {
   const { activeTab, navigateTab, session, setSession } = useSpace();
   const currentStep = session?.onboardingStep || 'app';
-  const userName = session?.user?.name || 'G';
-  const timezone = session?.user?.timezone || 'Africa/Nairobi';
+  const userName =
+    (session?.user?.name || '').trim() ||
+    (session?.user?.email ? session.user.email.split('@')[0] : '') ||
+    'User';
+  const initials = getInitials(session?.user?.name, session?.user?.email);
+  const browserTz =
+    typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC';
+  const timezone = session?.user?.timezone || browserTz || 'UTC';
 
   const isProfileActive = currentStep === 'profile' || activeTab === 'profile';
 
@@ -83,11 +99,11 @@ export function LiquidGlassNav() {
                     : 'bg-[#0A0A0A] text-white'
                 }`}
               >
-                {userName.charAt(0).toUpperCase()}
+                {initials}
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold truncate">
-                  {userName === 'G' ? 'You' : userName}
+                  {userName}
                 </p>
                 <p
                   className={`text-[11px] truncate ${

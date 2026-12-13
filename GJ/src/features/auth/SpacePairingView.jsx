@@ -1,6 +1,6 @@
 /* Handles creating & sharing invite code */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, Copy, Share2 } from 'lucide-react';
 import { authService } from '../../services';
 import { useSpace } from '../../context/SpaceContext';
@@ -9,10 +9,36 @@ export function SpacePairingView() {
   const { session, setSession, notify } = useSpace();
   const [inviteInput, setInviteInput] = useState('');
   const [copied, setCopied] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [joining, setJoining] = useState(false);
 
-  const spaceCode = session?.space?.code || 'GJ-8429';
+  const spaceCode = session?.space?.code || '';
+
+  useEffect(() => {
+    if (!session?.isAuthenticated || session?.space?.code || creating) return;
+    let cancelled = false;
+    setCreating(true);
+    authService
+      .createSpace()
+      .then((next) => {
+        if (!cancelled && next) {
+          // Keep user on 'space' step so they can copy their code or join a partner's code
+          setSession({ ...next, onboardingStep: 'space' });
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) notify(err?.message || 'Could not create space');
+      })
+      .finally(() => {
+        if (!cancelled) setCreating(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.isAuthenticated, session?.space?.code, creating, setSession, notify]);
 
   const handleCopy = async () => {
+    if (!spaceCode) return;
     try {
       await navigator.clipboard.writeText(spaceCode);
       setCopied(true);
@@ -24,16 +50,34 @@ export function SpacePairingView() {
   };
 
   const handleContinueCreated = async () => {
-    const next = await authService.setOnboardingStep('profile');
-    setSession(next);
+    if (!session?.space?.code) {
+      setCreating(true);
+      try {
+        const next = await authService.createSpace();
+        setSession({ ...next, onboardingStep: 'profile' });
+      } catch (err) {
+        notify(err?.message || 'Could not create space');
+      } finally {
+        setCreating(false);
+      }
+      return;
+    }
+    setSession((prev) => ({ ...prev, onboardingStep: 'profile' }));
   };
 
   const handleJoin = async (e) => {
     e.preventDefault();
     if (!inviteInput.trim()) return;
-    const next = await authService.joinSpace(inviteInput);
-    setSession(next);
-    notify('Connected to partner space');
+    setJoining(true);
+    try {
+      const next = await authService.joinSpace(inviteInput);
+      setSession({ ...next, onboardingStep: 'profile' });
+      notify('Connected to partner space');
+    } catch (err) {
+      notify(err?.message || 'Could not join space');
+    } finally {
+      setJoining(false);
+    }
   };
 
   return (
@@ -46,7 +90,7 @@ export function SpacePairingView() {
 
         <div className="mt-4 py-4 px-4 rounded-2xl border border-dashed border-black/25 bg-[#FAF8F5] text-center">
           <span className="text-xl sm:text-2xl font-bold tracking-[0.2em] text-[#0A0A0A]">
-            {spaceCode}
+            {spaceCode || (creating ? 'Generating...' : 'GJ-XXXX')}
           </span>
         </div>
 
