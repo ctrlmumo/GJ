@@ -8,6 +8,7 @@ export function LoginView() {
   const { setSession, notify } = useSpace();
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [sentTo, setSentTo] = useState('');
 
   const handleMagicLink = async (e) => {
     e.preventDefault();
@@ -15,8 +16,15 @@ export function LoginView() {
     setSubmitting(true);
     try {
       const next = await authService.requestMagicLink(email, 'login');
-      setSession(next);
-      notify('Magic link sent — signed in');
+      if (next?.sent) {
+        setSentTo(next.email || email.trim());
+        notify(`Magic link sent to ${next.email || email.trim()}`);
+      } else {
+        setSession(next);
+        notify('Magic link sent — signed in');
+      }
+    } catch (err) {
+      notify(err?.message || 'Could not send magic link');
     } finally {
       setSubmitting(false);
     }
@@ -26,8 +34,11 @@ export function LoginView() {
     setSubmitting(true);
     try {
       const next = await authService.continueWithGoogle('login');
+      if (next?.redirecting) return;
       setSession(next);
       notify('Signed in with Google');
+    } catch (err) {
+      notify(err?.message || 'Could not sign in with Google');
     } finally {
       setSubmitting(false);
     }
@@ -85,7 +96,9 @@ export function LoginView() {
         </button>
 
         <p className="text-xs text-center text-[#5C5852]">
-          We email a one-time link. No password to remember.
+          {sentTo
+            ? `Check ${sentTo} for your sign-in link.`
+            : 'We email a one-time link. No password to remember.'}
         </p>
       </form>
 

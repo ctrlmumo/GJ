@@ -33,34 +33,77 @@ export function SpaceProvider({ children }) {
     notify._timer = window.setTimeout(() => setToast(''), 2600);
   }, []);
 
+  const hydrateSpaceData = useCallback(async () => {
+    const [st, avail, trips, cds, flds] = await Promise.all([
+      statusService.getMyStatus(),
+      calendarService.getAvailabilityMap(),
+      calendarService.listItineraries(),
+      countdownService.listCountdowns(),
+      bookmarkService.listFolders(),
+    ]);
+    setMyStatus(st);
+    setAvailabilityMap(avail);
+    setItineraries(trips);
+    setCountdowns(cds);
+    setFolders(flds);
+    if (flds.length > 0) {
+      setActiveFolderId((prev) => prev || flds[0].id);
+    }
+  }, []);
+
   const hydrateAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [sess, st, avail, trips, cds, flds] = await Promise.all([
-        authService.getSession(),
-        statusService.getMyStatus(),
-        calendarService.getAvailabilityMap(),
-        calendarService.listItineraries(),
-        countdownService.listCountdowns(),
-        bookmarkService.listFolders(),
-      ]);
+      const callbackSess = authService.handleAuthCallback
+        ? await authService.handleAuthCallback().catch(() => null)
+        : null;
+      const sess = callbackSess || (await authService.getSession());
       setSession(sess);
-      setMyStatus(st);
-      setAvailabilityMap(avail);
-      setItineraries(trips);
-      setCountdowns(cds);
-      setFolders(flds);
-      if (flds.length > 0) {
-        setActiveFolderId((prev) => prev || flds[0].id);
+
+      if (sess?.isAuthenticated && sess?.space) {
+        await hydrateSpaceData();
+      } else {
+        setMyStatus(null);
+        setAvailabilityMap({});
+        setItineraries([]);
+        setCountdowns([]);
+        setFolders([]);
       }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [hydrateSpaceData]);
 
   useEffect(() => {
     hydrateAll();
   }, [hydrateAll]);
+
+  // Hydrate space data when user creates or joins a space during onboarding
+  const spaceId = session?.space?.id || null;
+  const isAuthenticated = Boolean(session?.isAuthenticated);
+  useEffect(() => {
+    if (!loading && isAuthenticated && spaceId) {
+      hydrateSpaceData().catch(() => {});
+    }
+  }, [loading, isAuthenticated, spaceId, hydrateSpaceData]);
+
+  // Poll for partner joining while waiting (1 of 2 joined)
+  const hasPartner = Boolean(session?.partner);
+  useEffect(() => {
+    if (!isAuthenticated || !spaceId || hasPartner) return undefined;
+    const timer = window.setInterval(async () => {
+      try {
+        const next = await authService.getSession();
+        if (next?.partner) {
+          setSession(next);
+          await hydrateSpaceData();
+        }
+      } catch {
+        // Ignore transient polling errors
+      }
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [isAuthenticated, spaceId, hasPartner, hydrateSpaceData]);
 
   const navigateTab = useCallback((tab) => {
     setActiveTab(tab);

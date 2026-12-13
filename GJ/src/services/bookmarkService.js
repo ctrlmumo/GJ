@@ -54,6 +54,15 @@ const mockBookmarkService = {
     return updated;
   },
 
+  async revealFolder(folderId) {
+    const folders = await this.listFolders();
+    const updated = folders.map((folder) =>
+      folder.id === folderId ? { ...folder, isRevealed: true } : folder
+    );
+    writeStore(BOOKMARKS_KEY, updated);
+    return updated;
+  },
+
   async toggleIdeaIn(folderId, itemId) {
     const folders = await this.listFolders();
     const updated = folders.map((folder) => {
@@ -88,6 +97,7 @@ const mockBookmarkService = {
 const apiBookmarkService = {
   listFolders: () => httpClient.get('/api/bookmarks/folders/'),
   createFolder: (payload) => httpClient.post('/api/bookmarks/folders/', payload),
+  revealFolder: (folderId) => httpClient.patch(`/api/bookmarks/folders/${folderId}/reveal/`, {}),
   addIdea: (folderId, payload) =>
     httpClient.post(`/api/bookmarks/folders/${folderId}/items/`, payload),
   toggleIdeaIn: (folderId, itemId) =>
