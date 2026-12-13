@@ -67,18 +67,6 @@ export function HomeView() {
   const hasPartner = Boolean(partner);
   const inviteCode = session?.space?.code || session?.space?.inviteCode || '';
 
-  const partnerStatusObj =
-    STATUS_OPTIONS.find((s) => s.id === (todayInfo.partnerStatus || partner?.status)) || STATUS_OPTIONS[0];
-  const myStatusObj =
-    STATUS_OPTIONS.find((s) => s.id === myStatus?.status) || STATUS_OPTIONS[0];
-
-  const activeStyle = session?.user?.avatarStyle || 'classic_smile';
-  const myAvatarPng =
-    session?.user?.customStatusAvatars?.[activeStyle]?.[myStatusObj.id] || '';
-  const partnerStyle = partner?.avatarStyle || 'classic_smile';
-  const partnerAvatarPng =
-    partner?.customStatusAvatars?.[partnerStyle]?.[partnerStatusObj.id] || '';
-
   const todayKey = useMemo(() => {
     const d = new Date();
     const yyyy = d.getFullYear();
@@ -91,6 +79,18 @@ export function HomeView() {
     overlapLabel: '18:00 – 21:30',
   };
   const overlapWindow = resolveOverlapWindow(todayInfo);
+
+  const partnerStatusObj =
+    STATUS_OPTIONS.find((s) => s.id === (todayInfo.partnerStatus || partner?.status)) || STATUS_OPTIONS[0];
+  const myStatusObj =
+    STATUS_OPTIONS.find((s) => s.id === myStatus?.status) || STATUS_OPTIONS[0];
+
+  const activeStyle = session?.user?.avatarStyle || 'classic_smile';
+  const myAvatarPng =
+    session?.user?.customStatusAvatars?.[activeStyle]?.[myStatusObj.id] || '';
+  const partnerStyle = partner?.avatarStyle || 'classic_smile';
+  const partnerAvatarPng =
+    partner?.customStatusAvatars?.[partnerStyle]?.[partnerStatusObj.id] || '';
 
   const pinnedCountdown =
     countdowns.find((c) => c.pinned) || countdowns[0] || null;
@@ -160,7 +160,7 @@ export function HomeView() {
           </section>
         ) : (
           <section className="bg-white rounded-[28px] border border-black/6 p-6 sm:p-7 shadow-xs flex items-center gap-5">
-            <StatusFace status={partner.status} pngUrl={partnerAvatarPng} size="lg" />
+            <StatusFace status={partnerStatusObj.id} pngUrl={partnerAvatarPng} size="lg" />
             <div className="min-w-0">
               <p className="text-xs font-medium text-[#5C5852]">Partner</p>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0A0A0A] mt-0.5 truncate">
