@@ -1,5 +1,6 @@
 import React from 'react';
-import { Bookmark, Calendar, Clock, Home, Settings, User } from 'lucide-react';
+import { Bookmark, Calendar, Clock, Home, LogOut, Settings, User } from 'lucide-react';
+import { authService } from '../../services';
 import { useSpace } from '../../context/SpaceContext';
 
 const PRIMARY_NAV_ITEMS = [
@@ -20,7 +21,7 @@ function getInitials(name, email) {
 }
 
 export function LiquidGlassNav() {
-  const { activeTab, navigateTab, session, setSession } = useSpace();
+  const { activeTab, navigateTab, session, setSession, notify } = useSpace();
   const currentStep = session?.onboardingStep || 'app';
   const userName =
     (session?.user?.name || '').trim() ||
@@ -36,6 +37,16 @@ export function LiquidGlassNav() {
   const openProfileSettings = () => {
     if (!session) return;
     setSession({ ...session, onboardingStep: 'profile' });
+  };
+
+  const handleLogout = async () => {
+    try {
+      const next = await authService.logout();
+      setSession(next);
+      notify('Signed out');
+    } catch (err) {
+      notify(err?.message || 'Could not sign out');
+    }
   };
 
   return (
@@ -122,6 +133,15 @@ export function LiquidGlassNav() {
             >
               <Settings className="w-4 h-4" />
             </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="mt-2 w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl text-xs font-medium text-[#5C5852] hover:text-[#0A0A0A] hover:bg-white/75 transition cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Log out</span>
           </button>
         </div>
       </aside>
