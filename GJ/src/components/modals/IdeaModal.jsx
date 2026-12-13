@@ -20,7 +20,7 @@ export function IdeaModal({ open, onClose, folderId, folderName = 'Folder', item
   useEffect(() => {
     if (!open) return;
     setTitle(item?.title || '');
-    setLink(item?.url || '');
+    setLink(item?.url || item?.domain || '');
     setNote(item?.note || '');
     setStatus(item?.status || 'Idea');
     setPlannedDate(item?.plannedDate || '');

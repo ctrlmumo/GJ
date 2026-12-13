@@ -4,13 +4,26 @@ import { requireAuth, requireSpace } from '../middleware/auth.js';
 
 const router = Router();
 
-function extractDomain(rawUrl) {
-  if (!rawUrl || !rawUrl.trim()) return '';
+function normalizeExternalUrl(rawUrl) {
+  const value = String(rawUrl || '').trim();
+  if (!value) return '';
+  if (/^[a-z][a-z\d+.-]*:/i.test(value) && !/^https?:\/\//i.test(value)) return '';
   try {
-    const candidate = rawUrl.trim().startsWith('http') ? rawUrl.trim() : `https://${rawUrl.trim()}`;
-    return new URL(candidate).hostname.replace(/^www\./, '');
+    const candidate = value.startsWith('//') ? `https:${value}` : /^https?:\/\//i.test(value) ? value : `https://${value}`;
+    const url = new URL(candidate);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
   } catch {
-    return rawUrl.trim();
+    return '';
+  }
+}
+
+function extractDomain(rawUrl) {
+  const normalizedUrl = normalizeExternalUrl(rawUrl);
+  if (!normalizedUrl) return '';
+  try {
+    return new URL(normalizedUrl).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
   }
 }
 
@@ -141,13 +154,14 @@ router.post('/folders/:folderId/items', requireAuth, requireSpace, async (req, r
     const { title, link = '', note = '', status = 'Idea', plannedDate = '', isIn = false } = req.body || {};
     const supabase = getSupabaseAdmin();
 
+    const normalizedLink = normalizeExternalUrl(link);
     const { error } = await supabase.from('bookmark_items').insert({
       folder_id: folderId,
       space_id: req.spaceId,
       created_by: req.user.id,
       title: (title || '').trim() || 'Untitled idea',
-      url: String(link).trim(),
-      domain: extractDomain(link),
+      url: normalizedLink,
+      domain: extractDomain(normalizedLink),
       note: String(note).trim(),
       status,
       planned_date: plannedDate,
@@ -205,7 +219,7 @@ router.patch('/items/:itemId', requireAuth, requireSpace, async (req, res) => {
     const patch = {};
     if (title !== undefined) patch.title = String(title).trim() || 'Untitled idea';
     if (link !== undefined) {
-      patch.url = String(link).trim();
+      patch.url = normalizeExternalUrl(link);
       patch.domain = extractDomain(link);
     }
     if (note !== undefined) patch.note = String(note).trim();

@@ -1,17 +1,18 @@
 import { seedBookmarkFolders } from '../data/seedData';
 import { readStore, writeStore } from './storageAdapter';
 import { httpClient } from './httpClient';
+import { normalizeExternalUrl } from './externalUrl';
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK_API !== 'false';
 const BOOKMARKS_KEY = 'gj_bookmark_folders_v1';
 
 function extractDomain(rawUrl) {
-  if (!rawUrl || !rawUrl.trim()) return '';
+  const normalizedUrl = normalizeExternalUrl(rawUrl);
+  if (!normalizedUrl) return '';
   try {
-    const candidate = rawUrl.trim().startsWith('http') ? rawUrl.trim() : `https://${rawUrl.trim()}`;
-    return new URL(candidate).hostname.replace(/^www\./, '');
+    return new URL(normalizedUrl).hostname.replace(/^www\./, '');
   } catch {
-    return rawUrl.trim();
+    return '';
   }
 }
 
@@ -62,6 +63,7 @@ const mockBookmarkService = {
     const newItem = {
       id: `itm_${Date.now()}`,
       title: (payload.title || '').trim() || 'Untitled idea',
+      url: normalizeExternalUrl(payload.link),
       domain: extractDomain(payload.link || ''),
       note: (payload.note || '').trim(),
       addedBy: 'You',
@@ -88,7 +90,7 @@ const mockBookmarkService = {
                 ? {
                     ...item,
                     title: (payload.title || '').trim() || item.title,
-                    url: String(payload.link || '').trim(),
+                    url: normalizeExternalUrl(payload.link),
                     domain: extractDomain(payload.link || ''),
                     note: (payload.note || '').trim(),
                     status: payload.status || item.status,

@@ -6,6 +6,7 @@ import { bookmarkService } from '../../services';
 import { useSpace } from '../../context/SpaceContext';
 import { IdeaModal } from '../../components/modals/IdeaModal';
 import { FolderModal } from '../../components/modals/FolderModal';
+import { normalizeExternalUrl } from '../../services/externalUrl';
 
 const FILTERS = ['All', 'Idea', 'Planned', 'Done'];
 
@@ -122,7 +123,9 @@ export function FolderDetailView({ folder, onBack }) {
         </div>
       ) : (
         <div className="space-y-3">
-          {visibleItems.map((item) => (
+          {visibleItems.map((item) => {
+            const itemUrl = normalizeExternalUrl(item.url || item.domain);
+            return (
             <article
               key={item.id}
               className="bg-white rounded-3xl border border-black/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
@@ -160,15 +163,22 @@ export function FolderDetailView({ folder, onBack }) {
                 ) : null}
 
                 {item.domain ? (
-                  <a
-                    href={item.url || `https://${item.domain}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#0A0A0A]/80 pt-0.5 hover:underline"
-                  >
-                    <ExternalLink className="w-3 h-3" />
-                    <span>{item.domain}</span>
-                  </a>
+                  itemUrl ? (
+                    <a
+                      href={itemUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#0A0A0A]/80 pt-0.5 hover:underline"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      <span>{item.domain}</span>
+                    </a>
+                  ) : (
+                    <p className="inline-flex items-center gap-1 text-xs font-medium text-[#0A0A0A]/80 pt-0.5">
+                      <ExternalLink className="w-3 h-3" />
+                      <span>{item.domain}</span>
+                    </p>
+                  )
                 ) : null}
               </div>
 
@@ -198,7 +208,8 @@ export function FolderDetailView({ folder, onBack }) {
                 </button>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
 
