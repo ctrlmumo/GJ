@@ -9,6 +9,7 @@ export function SignUpView() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [sentTo, setSentTo] = useState('');
 
   const handleSignUp = async (e) => {
     e.preventDefault();
@@ -16,8 +17,15 @@ export function SignUpView() {
     setSubmitting(true);
     try {
       const next = await authService.signUpWithEmail({ email, name });
-      setSession(next);
-      notify('Account created — set up your space');
+      if (next?.sent) {
+        setSentTo(next.email || email.trim());
+        notify(`Verification link sent to ${next.email || email.trim()}`);
+      } else {
+        setSession(next);
+        notify('Account created — set up your space');
+      }
+    } catch (err) {
+      notify(err?.message || 'Could not sign up');
     } finally {
       setSubmitting(false);
     }
@@ -27,8 +35,11 @@ export function SignUpView() {
     setSubmitting(true);
     try {
       const next = await authService.continueWithGoogle('signup');
+      if (next?.redirecting) return;
       setSession(next);
       notify('Signed up with Google');
+    } catch (err) {
+      notify(err?.message || 'Could not sign up with Google');
     } finally {
       setSubmitting(false);
     }
@@ -99,6 +110,12 @@ export function SignUpView() {
         >
           Continue with email
         </button>
+
+        {sentTo ? (
+          <p className="text-xs text-center text-[#5C5852]">
+            Check {sentTo} for your confirmation link.
+          </p>
+        ) : null}
       </form>
 
       <p className="mt-6 pt-5 border-t border-black/10 text-xs text-center text-[#5C5852]">

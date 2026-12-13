@@ -2,7 +2,7 @@
 
 import { seedSession } from '../data/seedData';
 import { readStore, writeStore } from './storageAdapter';
-import { httpClient, setAuthToken } from './httpClient';
+import { getAuthToken, httpClient, setAuthToken } from './httpClient';
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK_API !== 'false';
 const SESSION_KEY = 'gj_session_v1';
@@ -122,6 +122,10 @@ const mockAuthService = {
     return this.saveSession({ ...current, onboardingStep: step });
   },
 
+  async handleAuthCallback() {
+    return null;
+  },
+
   async logout() {
     setAuthToken('');
     const current = await this.getSession();
@@ -133,8 +137,29 @@ const mockAuthService = {
   },
 };
 
+const UNAUTHENTICATED_SESSION = {
+  isAuthenticated: false,
+  onboardingStep: 'login',
+  user: null,
+  partner: null,
+  space: null,
+};
+
 const apiAuthService = {
-  getSession: () => httpClient.get('/api/auth/session/'),
+  getSession: async () => {
+    if (!getAuthToken()) {
+      return UNAUTHENTICATED_SESSION;
+    }
+    try {
+      return await httpClient.get('/api/auth/session/');
+    } catch (err) {
+      if (err?.status === 401) {
+        setAuthToken('');
+        return UNAUTHENTICATED_SESSION;
+      }
+      throw err;
+    }
+  },
   saveSession: async (nextSession) => {
     writeStore(SESSION_KEY, nextSession);
     return nextSession;
@@ -142,22 +167,61 @@ const apiAuthService = {
   requestMagicLink: (email, mode = 'login') =>
     httpClient.post('/api/auth/magic-link/', { email, mode }),
   signUpWithEmail: (payload) => httpClient.post('/api/auth/signup/', payload),
-  continueWithGoogle: (mode = 'login') => httpClient.post('/api/auth/google/', { mode }),
+  continueWithGoogle: async (mode = 'login') => {
+    const res = await httpClient.post('/api/auth/google/', { mode });
+    if (res?.url) {
+      window.location.href = res.url;
+      return { redirecting: true };
+    }
+    if (res?.token) {
+      setAuthToken(res.token);
+      return res.session;
+    }
+    return res;
+  },
+  handleAuthCallback: async () => {
+    const url = new URL(window.location.href);
+    const tokenHash = url.searchParams.get('token_hash');
+    const type = url.searchParams.get('type') || 'magiclink';
+
+    if (tokenHash) {
+      const res = await httpClient.post('/api/auth/magic-link/verify/', {
+        token_hash: tokenHash,
+        type,
+      });
+      if (res?.token) {
+        setAuthToken(res.token);
+      }
+      window.history.replaceState({}, '', '/');
+      return res?.session || null;
+    }
+
+    if (url.hash && url.hash.includes('access_token=')) {
+      const hashParams = new URLSearchParams(url.hash.slice(1));
+      const accessToken = hashParams.get('access_token');
+      if (accessToken) {
+        setAuthToken(accessToken);
+        window.history.replaceState({}, '', '/');
+        return httpClient.get('/api/auth/session/');
+      }
+    }
+
+    return null;
+  },
   createSpace: () => httpClient.post('/api/spaces/', {}),
   joinSpace: (code) => httpClient.post('/api/spaces/join/', { code }),
   updateProfile: (profilePatch) => httpClient.patch('/api/profile/', profilePatch),
-  setOnboardingStep: async (step) => {
-    const current = readStore(SESSION_KEY, seedSession);
-    const next = { ...current, onboardingStep: step };
-    writeStore(SESSION_KEY, next);
-    return next;
-  },
+  setOnboardingStep: async (step) => ({
+    ...UNAUTHENTICATED_SESSION,
+    onboardingStep: step,
+  }),
   logout: async () => {
     try {
       await httpClient.post('/api/auth/logout/', {});
     } finally {
       setAuthToken('');
     }
+    return UNAUTHENTICATED_SESSION;
   },
 };
 

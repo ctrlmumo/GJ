@@ -88,6 +88,27 @@ router.post('/folders', requireAuth, requireSpace, async (req, res) => {
   }
 });
 
+router.patch('/folders/:folderId/reveal', requireAuth, requireSpace, async (req, res) => {
+  try {
+    const { folderId } = req.params;
+    const supabase = getSupabaseAdmin();
+
+    const { error } = await supabase
+      .from('bookmark_folders')
+      .update({ is_revealed: true })
+      .eq('id', folderId)
+      .eq('space_id', req.spaceId);
+
+    if (error) {
+      return res.status(400).json({ detail: error.message });
+    }
+
+    return res.json(await listSpaceFolders(supabase, req.spaceId, req.user.id));
+  } catch (err) {
+    return res.status(500).json({ detail: err.message });
+  }
+});
+
 router.post('/folders/:folderId/items', requireAuth, requireSpace, async (req, res) => {
   try {
     const { folderId } = req.params;
