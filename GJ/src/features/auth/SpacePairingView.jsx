@@ -54,7 +54,7 @@ export function SpacePairingView() {
       setCreating(true);
       try {
         const next = await authService.createSpace();
-        setSession({ ...next, onboardingStep: 'profile' });
+        setSession({ ...next, onboardingStep: 'app' });
       } catch (err) {
         notify(err?.message || 'Could not create space');
       } finally {
@@ -62,7 +62,7 @@ export function SpacePairingView() {
       }
       return;
     }
-    setSession((prev) => ({ ...prev, onboardingStep: 'profile' }));
+    setSession((prev) => ({ ...prev, onboardingStep: 'app' }));
   };
 
   const handleJoin = async (e) => {
@@ -71,7 +71,7 @@ export function SpacePairingView() {
     setJoining(true);
     try {
       const next = await authService.joinSpace(inviteInput);
-      setSession({ ...next, onboardingStep: 'profile' });
+      setSession({ ...next, onboardingStep: 'app' });
       notify('Connected to partner space');
     } catch (err) {
       notify(err?.message || 'Could not join space');

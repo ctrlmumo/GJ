@@ -101,10 +101,10 @@ export async function buildSessionPayload(authUser) {
   }
 
   let onboardingStep = 'app';
-  if (!space) {
-    onboardingStep = 'space';
-  } else if (!profile.profile_completed) {
+  if (!profile.profile_completed) {
     onboardingStep = 'profile';
+  } else if (!space) {
+    onboardingStep = 'space';
   }
 
   return {
