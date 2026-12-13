@@ -4,6 +4,8 @@ import React from 'react';
 import { useSpace } from '../../context/SpaceContext';
 import { LiquidGlassNav } from './LiquidGlassNav';
 
+const SHOW_DEV_FLOW = import.meta.env.DEV && import.meta.env.VITE_HIDE_DEV_FLOW !== 'true';
+
 const FLOW_STEPS = [
   { id: 'signup', label: '1. Sign Up' },
   { id: 'login', label: '2. Login' },
@@ -11,6 +13,34 @@ const FLOW_STEPS = [
   { id: 'profile', label: '4. Profile' },
   { id: 'app', label: '5. App' },
 ];
+
+function FlowSwitcher({ currentStep, onSelect }) {
+  if (!SHOW_DEV_FLOW) return null;
+  return (
+    <div className="gj-liquid-glass rounded-full px-3 py-1.5 flex items-center gap-1 overflow-x-auto max-w-full">
+      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5C5852] px-2">
+        Flow
+      </span>
+      {FLOW_STEPS.map((step) => {
+        const active = currentStep === step.id;
+        return (
+          <button
+            key={step.id}
+            type="button"
+            onClick={() => onSelect(step.id)}
+            className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+              active
+                ? 'bg-[#0A0A0A] text-white'
+                : 'text-[#5C5852] hover:text-[#0A0A0A]'
+            }`}
+          >
+            {step.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export function AppShell({ children }) {
   const { session, setSession, toast, loading } = useSpace();
@@ -43,59 +73,19 @@ export function AppShell({ children }) {
         <div className="flex-1 flex min-w-0">
           <LiquidGlassNav />
           <main className="flex-1 min-w-0 px-4 sm:px-8 pt-4 pb-24 md:pb-10 max-w-5xl w-full">
-            {/* Top-Right Flow Capsule */}
-            <div className="flex justify-end mb-2">
-              <div className="gj-liquid-glass rounded-full px-3 py-1.5 flex items-center gap-1 overflow-x-auto max-w-full">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5C5852] px-2">
-                  Flow
-                </span>
-                {FLOW_STEPS.map((step) => {
-                  const active = currentStep === step.id;
-                  return (
-                    <button
-                      key={step.id}
-                      type="button"
-                      onClick={() => handleStepSelect(step.id)}
-                      className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer ${
-                        active
-                          ? 'bg-[#0A0A0A] text-white'
-                          : 'text-[#5C5852] hover:text-[#0A0A0A]'
-                      }`}
-                    >
-                      {step.label}
-                    </button>
-                  );
-                })}
+            {/* Top-Right Flow Capsule (dev only) */}
+            {SHOW_DEV_FLOW ? (
+              <div className="flex justify-end mb-2">
+                <FlowSwitcher currentStep={currentStep} onSelect={handleStepSelect} />
               </div>
-            </div>
+            ) : null}
 
             {children}
           </main>
         </div>
       ) : (
         <main className="flex-1 min-w-0 px-4 py-6 sm:py-10 flex flex-col items-center justify-center gap-6">
-          <div className="gj-liquid-glass rounded-full px-3 py-1.5 flex items-center gap-1 overflow-x-auto max-w-full">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5C5852] px-2">
-              Flow
-            </span>
-            {FLOW_STEPS.map((step) => {
-              const active = currentStep === step.id;
-              return (
-                <button
-                  key={step.id}
-                  type="button"
-                  onClick={() => handleStepSelect(step.id)}
-                  className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer ${
-                    active
-                      ? 'bg-[#0A0A0A] text-white'
-                      : 'text-[#5C5852] hover:text-[#0A0A0A]'
-                  }`}
-                >
-                  {step.label}
-                </button>
-              );
-            })}
-          </div>
+          <FlowSwitcher currentStep={currentStep} onSelect={handleStepSelect} />
           <div className="w-full max-w-md">{children}</div>
         </main>
       )}
