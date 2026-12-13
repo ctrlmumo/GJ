@@ -128,6 +128,18 @@ export function SignUpView() {
           Log in
         </button>
       </p>
+
+      <p className="mt-4 text-[11px] text-center text-[#5C5852]">
+        By creating an account, you agree to our{' '}
+        <a href="/terms" className="underline underline-offset-2 hover:text-[#0A0A0A]">
+          Terms of Service
+        </a>{' '}
+        and{' '}
+        <a href="/privacy" className="underline underline-offset-2 hover:text-[#0A0A0A]">
+          Privacy Policy
+        </a>
+        .
+      </p>
     </div>
   );
 }

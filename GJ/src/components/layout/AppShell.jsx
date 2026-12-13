@@ -89,6 +89,18 @@ export function AppShell({ children }) {
           <div className="w-full max-w-md">{children}</div>
         </main>
       )}
+
+      <footer className="w-full px-4 sm:px-8 py-4 text-[11px] text-[#5C5852] flex flex-wrap items-center justify-center sm:justify-between gap-3 border-t border-black/5">
+        <span>© {new Date().getFullYear()} G&amp;J</span>
+        <div className="flex items-center gap-4">
+          <a href="/privacy" className="hover:text-[#0A0A0A] underline underline-offset-4">
+            Privacy Policy
+          </a>
+          <a href="/terms" className="hover:text-[#0A0A0A] underline underline-offset-4">
+            Terms of Service
+          </a>
+        </div>
+      </footer>
     </div>
   );
 }

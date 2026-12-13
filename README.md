@@ -171,3 +171,6 @@ The repo includes `vercel.json` and `api/index.js` for single-project full-stack
 1. Import the repository root in Vercel.
 2. Add all variables from `.env.example` in **Vercel → Project Settings → Environment Variables** (set `VITE_API_BASE_URL` and `CLIENT_URL` to your `https://<your-app>.vercel.app` URL).
 3. Deploy — Vercel builds `GJ/dist` and routes `/api/*` requests to `api/index.js`.
+## legal links
+Privacy Policy link: https://gj-pi.vercel.app/privacy
+Terms of Service link: https://gj-pi.vercel.app/terms
