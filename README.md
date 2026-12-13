@@ -117,7 +117,8 @@
 
 ### Supabase Setup
 1. Run `server/supabase/schema.sql` and `server/supabase/helperFunctions.sql` in the **Supabase SQL Editor** to create all tables, Row Level Security (RLS) policies, and the atomic `join_space` RPC.
-   For an existing project, add the countdown reveal flag before deploying the private-countdown update:
+   For an existing project, add the columns used by recent features before deploying:
+   `alter table public.user_live_status add column if not exists previous_status text;`
    `alter table public.countdowns add column if not exists is_revealed boolean not null default false;`
 2. Create a public **Storage bucket** named `status-avatars` for `421×421` PNG status avatars.
 3. Under **Authentication → Providers → Google**, enable Google OAuth and paste your `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.

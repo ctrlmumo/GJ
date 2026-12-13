@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from './supabase.js';
+import { getEffectiveLiveStatus } from './liveStatusHelper.js';
 
 export async function ensureProfile(user) {
   const supabase = getSupabaseAdmin();
@@ -79,10 +80,10 @@ export async function buildSessionPayload(authUser) {
 
       const partnerMember = (members || []).find((m) => m.user_id !== authUser.id);
       if (partnerMember) {
-        const [{ data: partnerProfile }, { data: partnerStatus }, { data: partnerAvatarRows }] =
+        const [{ data: partnerProfile }, partnerStatus, { data: partnerAvatarRows }] =
           await Promise.all([
             supabase.from('profiles').select('*').eq('id', partnerMember.user_id).single(),
-            supabase.from('user_live_status').select('*').eq('user_id', partnerMember.user_id).maybeSingle(),
+            getEffectiveLiveStatus(partnerMember.user_id, supabase),
             supabase
               .from('user_status_avatars')
               .select('style_id, status_id, image_url')

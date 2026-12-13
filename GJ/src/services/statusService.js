@@ -84,8 +84,8 @@ const mockStatusService = {
   async updateMyStatus(patch) {
     const current = await this.getMyStatus();
     const activeUntil =
-      patch.durationMode === 'custom_time' && patch.customUntilTime
-        ? (() => {
+      patch.durationMode === 'custom_time' && (patch.customUntilAt || patch.customUntilTime)
+        ? patch.customUntilAt || (() => {
             const [hours, minutes] = patch.customUntilTime.split(':').map(Number);
             const until = new Date();
             until.setHours(hours, minutes, 0, 0);

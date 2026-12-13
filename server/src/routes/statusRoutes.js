@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { getSupabaseAdmin } from '../lib/supabase.js';
+import { getEffectiveLiveStatus } from '../lib/liveStatusHelper.js';
 import { requireAuth, requireSpace } from '../middleware/auth.js';
 
 const router = Router();
@@ -17,38 +18,7 @@ function formatStatus(row) {
 router.get('/me', requireAuth, async (req, res) => {
   try {
     const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
-      .from('user_live_status')
-      .select('*')
-      .eq('user_id', req.user.id)
-      .maybeSingle();
-
-    if (error) {
-      return res.status(400).json({ detail: error.message });
-    }
-
-    if (
-      data?.duration_mode === 'custom_time' &&
-      data?.active_until &&
-      new Date(data.active_until).getTime() <= Date.now()
-    ) {
-      const restoredStatus = data.previous_status || 'free';
-      const { data: restored, error: restoreError } = await supabase
-        .from('user_live_status')
-        .update({
-          status: restoredStatus,
-          duration_mode: 'indefinite',
-          custom_until_time: null,
-          active_until: null,
-          previous_status: null,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('user_id', req.user.id)
-        .select()
-        .single();
-      if (!restoreError) return res.json(formatStatus(restored));
-    }
-
+    const data = await getEffectiveLiveStatus(req.user.id, supabase);
     return res.json(formatStatus(data));
   } catch (err) {
     return res.status(500).json({ detail: err.message });
@@ -58,7 +28,7 @@ router.get('/me', requireAuth, async (req, res) => {
 router.patch('/me', requireAuth, requireSpace, async (req, res) => {
   try {
     const supabase = getSupabaseAdmin();
-    const { status, note, durationMode, customUntilTime } = req.body || {};
+    const { status, note, durationMode, customUntilTime, customUntilAt } = req.body || {};
 
     const payload = {
       user_id: req.user.id,
@@ -72,17 +42,21 @@ router.patch('/me', requireAuth, requireSpace, async (req, res) => {
     if (customUntilTime !== undefined) payload.custom_until_time = customUntilTime;
 
     if (durationMode === 'custom_time' && customUntilTime) {
-      const { data: current } = await supabase
-        .from('user_live_status')
-        .select('status,previous_status')
-        .eq('user_id', req.user.id)
-        .maybeSingle();
+      const current = await getEffectiveLiveStatus(req.user.id, supabase);
       payload.previous_status = current?.previous_status || current?.status || 'free';
-      const [hours, minutes] = customUntilTime.split(':').map(Number);
-      const until = new Date();
-      until.setHours(hours, minutes, 0, 0);
-      if (until.getTime() <= Date.now()) until.setDate(until.getDate() + 1);
-      payload.active_until = until.toISOString();
+      if (customUntilAt !== undefined) {
+        const parsedUntil = new Date(customUntilAt);
+        if (Number.isNaN(parsedUntil.getTime()) || parsedUntil.getTime() <= Date.now()) {
+          return res.status(400).json({ detail: 'Custom status expiry must be a future date.' });
+        }
+        payload.active_until = parsedUntil.toISOString();
+      } else {
+        const [hours, minutes] = customUntilTime.split(':').map(Number);
+        const until = new Date();
+        until.setHours(hours, minutes, 0, 0);
+        if (until.getTime() <= Date.now()) until.setDate(until.getDate() + 1);
+        payload.active_until = until.toISOString();
+      }
     } else if (durationMode === 'indefinite') {
       payload.previous_status = null;
       payload.active_until = null;

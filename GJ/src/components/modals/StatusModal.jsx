@@ -30,6 +30,15 @@ export function StatusModal({ open, onClose }) {
   const handleSave = async (e) => {
     e.preventDefault();
     setSaving(true);
+    const customUntilAt = durationMode === 'custom_time'
+      ? (() => {
+          const [hours, minutes] = customUntilTime.split(':').map(Number);
+          const until = new Date();
+          until.setHours(hours, minutes, 0, 0);
+          if (until.getTime() <= Date.now()) until.setDate(until.getDate() + 1);
+          return until.toISOString();
+        })()
+      : undefined;
     const optimistic = {
       ...myStatus,
       status: selectedStatus,
@@ -46,6 +55,7 @@ export function StatusModal({ open, onClose }) {
         note: note.trim(),
         durationMode,
         customUntilTime: durationMode === 'custom_time' ? customUntilTime : '',
+        customUntilAt,
       });
       setMyStatus(updated);
     } catch (error) {

@@ -95,8 +95,19 @@ export function SpaceProvider({ children }) {
     const timer = window.setInterval(async () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       try {
-        const next = await authService.getSession();
+        const [next, latestMyStatus] = await Promise.all([
+          authService.getSession(),
+          statusService.getMyStatus(),
+        ]);
         if (!next?.isAuthenticated) return;
+        setMyStatus((current) => (
+          current?.status === latestMyStatus?.status &&
+          current?.note === latestMyStatus?.note &&
+          current?.durationMode === latestMyStatus?.durationMode &&
+          current?.customUntilTime === latestMyStatus?.customUntilTime
+            ? current
+            : latestMyStatus
+        ));
         setSession((prev) => {
           if (!prev) return next;
           // Preserve onboardingStep if user is currently editing profile
