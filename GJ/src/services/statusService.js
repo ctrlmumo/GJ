@@ -60,14 +60,47 @@ export function normalizeAvatarPng(file, targetSize = AVATAR_SPEC.width) {
 
 const mockStatusService = {
   async getMyStatus() {
-    return readStore(STATUS_KEY, seedMyStatus);
+    const current = readStore(STATUS_KEY, seedMyStatus);
+    if (
+      current.durationMode === 'custom_time' &&
+      current.activeUntil &&
+      new Date(current.activeUntil).getTime() <= Date.now()
+    ) {
+      const restored = {
+        ...current,
+        status: current.previousStatus || 'free',
+        durationMode: 'indefinite',
+        customUntilTime: '',
+        activeUntil: null,
+        previousStatus: null,
+        updatedAt: new Date().toISOString(),
+      };
+      writeStore(STATUS_KEY, restored);
+      return restored;
+    }
+    return current;
   },
 
   async updateMyStatus(patch) {
     const current = await this.getMyStatus();
+    const activeUntil =
+      patch.durationMode === 'custom_time' && patch.customUntilTime
+        ? (() => {
+            const [hours, minutes] = patch.customUntilTime.split(':').map(Number);
+            const until = new Date();
+            until.setHours(hours, minutes, 0, 0);
+            if (until.getTime() <= Date.now()) until.setDate(until.getDate() + 1);
+            return until.toISOString();
+          })()
+        : null;
     const updated = {
       ...current,
       ...patch,
+      previousStatus:
+        patch.durationMode === 'custom_time'
+          ? current.previousStatus || current.status
+          : null,
+      activeUntil,
       updatedAt: new Date().toISOString(),
     };
     writeStore(STATUS_KEY, updated);

@@ -3,3 +3,4 @@
 !.env.example
 node_modules/
 server/node_modules/
+changes_needed.txt

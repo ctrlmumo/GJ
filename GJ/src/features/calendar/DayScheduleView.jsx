@@ -1,6 +1,6 @@
 /* Selected date section w availability selector and overlap window */
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { calendarService } from '../../services';
 import { useSpace } from '../../context/SpaceContext';
@@ -82,8 +82,22 @@ export function DayScheduleView() {
   }).format(new Date(`${selectedDateKey}T00:00:00`));
 
   // Compute 3-row timeline geometry (00 to 24h)
-  const jStartPct = (17 / 24) * 100;
-  const jEndPct = (22 / 24) * 100;
+  const partnerStatus = dayRecord.partnerStatus || 'partly_free';
+  const parsePartnerWindow = (windowText) => {
+    const match = String(windowText || '').match(/(\d{1,2}:\d{2}).*?(\d{1,2}:\d{2})/);
+    return match ? [match[1], match[2]] : ['17:00', '22:00'];
+  };
+  const [partnerFrom, partnerUntil] = parsePartnerWindow(dayRecord.partnerWindow);
+  const jStartPct = partnerStatus === 'free'
+    ? 0
+    : partnerStatus === 'busy'
+    ? 0
+    : toPct(partnerFrom, (17 / 24) * 100);
+  const jEndPct = partnerStatus === 'free'
+    ? 100
+    : partnerStatus === 'busy'
+    ? 0
+    : toPct(partnerUntil, (22 / 24) * 100);
 
   let youLeftPct = 0;
   let youWidthPct = 0;
@@ -104,11 +118,7 @@ export function DayScheduleView() {
 
   const overlapText =
     ovWidthPct > 0
-      ? `Overlap ${
-          myStatus === 'partly_free'
-            ? `${myFreeFrom || '17:00'} – ${myUntil || '22:00'}`
-            : '17:00 – 22:00'
-        }`
+      ? `Overlap ${partnerStatus === 'free' ? 'all available hours' : `${partnerFrom || '17:00'} – ${partnerUntil || '22:00'}`}`
       : 'No direct overlap';
 
   const handleSaveAvailability = async (
@@ -116,6 +126,20 @@ export function DayScheduleView() {
     nextFrom = myFreeFrom,
     nextUntil = myUntil
   ) => {
+    const optimistic = {
+      myStatus: nextStatus,
+      myFreeFrom: nextStatus === 'partly_free' ? nextFrom : '',
+      myUntil: nextStatus === 'partly_free' ? nextUntil : '',
+      partnerStatus: dayRecord.partnerStatus,
+      partnerWindow: dayRecord.partnerWindow,
+      overlapLabel:
+        nextStatus === 'partly_free'
+          ? `${nextFrom} – ${nextUntil}`
+          : nextStatus === 'free'
+          ? '17:00 – 22:00'
+          : 'No overlap',
+    };
+    setAvailabilityMap((prev) => ({ ...prev, [selectedDateKey]: optimistic }));
     const saved = await calendarService.saveDayAvailability(selectedDateKey, {
       myStatus: nextStatus,
       myFreeFrom: nextStatus === 'partly_free' ? nextFrom : '',
@@ -254,6 +278,7 @@ export function DayScheduleView() {
                 type="time"
                 value={myFreeFrom}
                 onChange={(e) => setMyFreeFrom(e.target.value)}
+                onBlur={() => handleSaveAvailability('partly_free', myFreeFrom, myUntil)}
                 className="w-full px-4 py-3 rounded-2xl bg-white border border-black/15 font-display text-lg font-semibold text-[#0A0A0A]"
               />
             </div>
@@ -265,6 +290,7 @@ export function DayScheduleView() {
                 type="time"
                 value={myUntil}
                 onChange={(e) => setMyUntil(e.target.value)}
+                onBlur={() => handleSaveAvailability('partly_free', myFreeFrom, myUntil)}
                 className="w-full px-4 py-3 rounded-2xl bg-white border border-black/15 font-display text-lg font-semibold text-[#0A0A0A]"
               />
             </div>
@@ -301,7 +327,8 @@ export function DayScheduleView() {
           <div className="rounded-2xl bg-[#FAF8F5] border border-black/8 p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-medium text-[#0A0A0A]">
-                <strong>{session.partner.name}:</strong> partly free{' '}
+                <strong>{session.partner.name}:</strong>{' '}
+                {partnerStatus === 'free' ? 'free' : partnerStatus === 'busy' ? 'busy' : 'partly free'}{' '}
                 <span className="text-xs text-[#5C5852]">
                   {dayRecord.partnerWindow || '17:00 to 22:00'} your time
                 </span>

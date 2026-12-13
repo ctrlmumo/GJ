@@ -1,7 +1,7 @@
 /* Bookmarks page */
 
-import React, { useState } from 'react';
-import { CalendarHeart, Folder, Gift, Lock, MapPin, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { CalendarHeart, Folder, Gift, Lock, MapPin, Plus, Pencil } from 'lucide-react';
 import { useSpace } from '../../context/SpaceContext';
 import { FolderModal } from '../../components/modals/FolderModal';
 import { FolderDetailView } from './FolderDetailView';
@@ -22,6 +22,7 @@ function renderFolderIcon(iconId) {
 export function BookmarksView() {
   const { folders, activeFolderId, setActiveFolderId } = useSpace();
   const [folderModalOpen, setFolderModalOpen] = useState(false);
+  const [editingFolder, setEditingFolder] = useState(null);
 
   const selectedFolder = folders.find((f) => f.id === activeFolderId) || null;
 
@@ -30,6 +31,10 @@ export function BookmarksView() {
       <FolderDetailView
         folder={selectedFolder}
         onBack={() => setActiveFolderId(null)}
+        onEditFolder={() => {
+          setEditingFolder(selectedFolder);
+          setFolderModalOpen(true);
+        }}
       />
     );
   }
@@ -69,33 +74,44 @@ export function BookmarksView() {
           {folders.map((folder) => {
             const itemCount = folder.items?.length ?? folder.count ?? 0;
             return (
-              <button
+              <div
                 key={folder.id}
-                type="button"
-                onClick={() => setActiveFolderId(folder.id)}
-                className="group text-left bg-white rounded-[28px] border border-black/10 p-5 sm:p-6 hover:border-black/25 hover:shadow-md transition flex flex-col justify-between min-h-[160px] cursor-pointer"
+                className="group text-left bg-white rounded-[28px] border border-black/10 p-5 sm:p-6 hover:border-black/25 hover:shadow-md transition flex flex-col justify-between min-h-[160px]"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="w-11 h-11 rounded-2xl bg-[#FAF8F5] border border-black/8 flex items-center justify-center text-[#0A0A0A]">
+                  <button type="button" onClick={() => setActiveFolderId(folder.id)} className="w-11 h-11 rounded-2xl bg-[#FAF8F5] border border-black/8 flex items-center justify-center text-[#0A0A0A] cursor-pointer">
                     {renderFolderIcon(folder.icon)}
+                  </button>
+                  <div className="flex items-center gap-1">
+                    {folder.isPrivate ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF8F5] border border-black/10 px-2.5 py-1 text-[11px] font-semibold text-[#5C5852]">
+                        <Lock className="w-3 h-3" />
+                        <span>Private</span>
+                      </span>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingFolder(folder);
+                        setFolderModalOpen(true);
+                      }}
+                      aria-label={`Edit ${folder.name}`}
+                      className="w-8 h-8 rounded-full bg-[#FAF8F5] border border-black/10 flex items-center justify-center text-[#5C5852] hover:text-[#0A0A0A] cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
                   </div>
-                  {folder.isPrivate ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF8F5] border border-black/10 px-2.5 py-1 text-[11px] font-semibold text-[#5C5852]">
-                      <Lock className="w-3 h-3" />
-                      <span>Private</span>
-                    </span>
-                  ) : null}
                 </div>
 
-                <div className="mt-6">
+                <button type="button" onClick={() => setActiveFolderId(folder.id)} className="mt-6 text-left cursor-pointer">
                   <h2 className="font-display text-xl font-bold text-[#0A0A0A] group-hover:translate-x-0.5 transition">
                     {folder.name}
                   </h2>
                   <p className="text-xs text-[#5C5852] mt-1">
                     {itemCount} {itemCount === 1 ? 'idea' : 'ideas'}
                   </p>
-                </div>
-              </button>
+                </button>
+              </div>
             );
           })}
 
@@ -114,7 +130,11 @@ export function BookmarksView() {
 
       <FolderModal
         open={folderModalOpen}
-        onClose={() => setFolderModalOpen(false)}
+        onClose={() => {
+          setFolderModalOpen(false);
+          setEditingFolder(null);
+        }}
+        folder={editingFolder}
       />
     </div>
   );

@@ -211,6 +211,7 @@ export const seedBookmarkFolders = [
     name: 'Surprises',
     icon: 'Gift',
     isPrivate: true,
+    createdBy: 'usr_g',
     items: [
       {
         id: 'itm_4',

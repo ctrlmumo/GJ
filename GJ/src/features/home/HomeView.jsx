@@ -1,6 +1,6 @@
 /* Home page */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Pin } from 'lucide-react';
 import { STATUS_OPTIONS } from '../../data/seedData';
 import { useSpace } from '../../context/SpaceContext';
@@ -68,7 +68,7 @@ export function HomeView() {
   const inviteCode = session?.space?.code || session?.space?.inviteCode || '';
 
   const partnerStatusObj =
-    STATUS_OPTIONS.find((s) => s.id === partner?.status) || STATUS_OPTIONS[0];
+    STATUS_OPTIONS.find((s) => s.id === (todayInfo.partnerStatus || partner?.status)) || STATUS_OPTIONS[0];
   const myStatusObj =
     STATUS_OPTIONS.find((s) => s.id === myStatus?.status) || STATUS_OPTIONS[0];
 

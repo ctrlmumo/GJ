@@ -26,7 +26,9 @@ async function listSpaceFolders(supabase, spaceId, currentUserId) {
 
   const nameMap = new Map((profiles || []).map((p) => [p.id, p.name]));
 
-  return (folders || []).map((folder) => {
+  return (folders || []).filter((folder) => (
+    !folder.is_private || folder.created_by === currentUserId || folder.is_revealed
+  )).map((folder) => {
     const canSeeItems = !folder.is_private || folder.is_revealed || folder.created_by === currentUserId;
     const folderItems = canSeeItems
       ? (items || [])
@@ -109,6 +111,30 @@ router.patch('/folders/:folderId/reveal', requireAuth, requireSpace, async (req,
   }
 });
 
+router.patch('/folders/:folderId', requireAuth, requireSpace, async (req, res) => {
+  try {
+    const { folderId } = req.params;
+    const { name, icon, isPrivate } = req.body || {};
+    const supabase = getSupabaseAdmin();
+    const patch = {};
+    if (name !== undefined) patch.name = String(name).trim() || 'New folder';
+    if (icon !== undefined) patch.icon = icon;
+    if (isPrivate !== undefined) patch.is_private = Boolean(isPrivate);
+
+    const { error } = await supabase
+      .from('bookmark_folders')
+      .update(patch)
+      .eq('id', folderId)
+      .eq('space_id', req.spaceId)
+      .eq('created_by', req.user.id);
+
+    if (error) return res.status(400).json({ detail: error.message });
+    return res.json(await listSpaceFolders(supabase, req.spaceId, req.user.id));
+  } catch (err) {
+    return res.status(500).json({ detail: err.message });
+  }
+});
+
 router.post('/folders/:folderId/items', requireAuth, requireSpace, async (req, res) => {
   try {
     const { folderId } = req.params;
@@ -173,12 +199,19 @@ router.patch('/items/:itemId/toggle-in', requireAuth, requireSpace, async (req, 
 router.patch('/items/:itemId', requireAuth, requireSpace, async (req, res) => {
   try {
     const { itemId } = req.params;
-    const { status, plannedDate = '' } = req.body || {};
+    const { title, link, note, status, plannedDate = '', isIn } = req.body || {};
     const supabase = getSupabaseAdmin();
 
     const patch = {};
+    if (title !== undefined) patch.title = String(title).trim() || 'Untitled idea';
+    if (link !== undefined) {
+      patch.url = String(link).trim();
+      patch.domain = extractDomain(link);
+    }
+    if (note !== undefined) patch.note = String(note).trim();
     if (status !== undefined) patch.status = status;
     if (plannedDate !== undefined) patch.planned_date = plannedDate;
+    if (isIn !== undefined) patch.is_in = Boolean(isIn);
 
     const { error } = await supabase
       .from('bookmark_items')

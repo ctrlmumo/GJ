@@ -1,6 +1,6 @@
 /* Status change form */
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Clock, X } from 'lucide-react';
 import { STATUS_OPTIONS } from '../../data/seedData';
 import { statusService } from '../../services';
@@ -30,6 +30,16 @@ export function StatusModal({ open, onClose }) {
   const handleSave = async (e) => {
     e.preventDefault();
     setSaving(true);
+    const optimistic = {
+      ...myStatus,
+      status: selectedStatus,
+      note: note.trim(),
+      durationMode,
+      customUntilTime: durationMode === 'custom_time' ? customUntilTime : '',
+    };
+    setMyStatus(optimistic);
+    notify('Status updated');
+    onClose();
     try {
       const updated = await statusService.updateMyStatus({
         status: selectedStatus,
@@ -38,8 +48,9 @@ export function StatusModal({ open, onClose }) {
         customUntilTime: durationMode === 'custom_time' ? customUntilTime : '',
       });
       setMyStatus(updated);
-      notify('Status updated');
-      onClose();
+    } catch (error) {
+      setMyStatus(myStatus);
+      notify(error?.message || 'Could not update status');
     } finally {
       setSaving(false);
     }

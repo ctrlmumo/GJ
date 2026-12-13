@@ -46,6 +46,7 @@ create table public.user_live_status (
   duration_mode text not null default 'indefinite' check (duration_mode in ('indefinite','custom_time')),
   custom_until_time text, -- 'HH:MM'
   active_until timestamptz,
+  previous_status text,
   updated_at timestamptz not null default now()
 );
 
@@ -115,7 +116,7 @@ create table public.bookmark_items (
   url text not null default '',
   domain text not null default '',
   note text not null default '',
-  status text not null default 'Idea' check (status in ('Idea','Planned')),
+  status text not null default 'Idea' check (status in ('Idea','Planned','Done')),
   planned_date text not null default '',
   is_in boolean not null default false,
   created_at timestamptz not null default now()

@@ -1,10 +1,11 @@
 /* Displays the selected folder's items, status filter tabs (All, Idea, Planned, Done), status toggle pills, and interactive "I'm in" buttons */
 
-import React, { useState } from 'react';
-import { ArrowLeft, Check, ExternalLink, Lock, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, Check, ExternalLink, Lock, Plus, Pencil } from 'lucide-react';
 import { bookmarkService } from '../../services';
 import { useSpace } from '../../context/SpaceContext';
 import { IdeaModal } from '../../components/modals/IdeaModal';
+import { FolderModal } from '../../components/modals/FolderModal';
 
 const FILTERS = ['All', 'Idea', 'Planned', 'Done'];
 
@@ -12,6 +13,8 @@ export function FolderDetailView({ folder, onBack }) {
   const { setFolders, notify } = useSpace();
   const [filter, setFilter] = useState('All');
   const [ideaModalOpen, setIdeaModalOpen] = useState(false);
+  const [editingIdea, setEditingIdea] = useState(null);
+  const [folderModalOpen, setFolderModalOpen] = useState(false);
 
   if (!folder) return null;
 
@@ -68,14 +71,24 @@ export function FolderDetailView({ folder, onBack }) {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIdeaModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#0A0A0A] hover:bg-black/85 text-white text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add idea</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setFolderModalOpen(true)}
+            aria-label="Edit folder"
+            className="w-10 h-10 rounded-full bg-white border border-black/10 inline-flex items-center justify-center text-[#0A0A0A] hover:bg-[#FAF8F5] cursor-pointer"
+          >
+            <Pencil className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setIdeaModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#0A0A0A] hover:bg-black/85 text-white text-xs sm:text-sm font-semibold transition cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add idea</span>
+          </button>
+        </div>
       </div>
 
       {/* Filter Pills */}
@@ -147,25 +160,43 @@ export function FolderDetailView({ folder, onBack }) {
                 ) : null}
 
                 {item.domain ? (
-                  <p className="inline-flex items-center gap-1 text-xs font-medium text-[#0A0A0A]/80 pt-0.5">
+                  <a
+                    href={item.url || `https://${item.domain}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#0A0A0A]/80 pt-0.5 hover:underline"
+                  >
                     <ExternalLink className="w-3 h-3" />
                     <span>{item.domain}</span>
-                  </p>
+                  </a>
                 ) : null}
               </div>
 
-              <button
-                type="button"
-                onClick={() => handleToggleIn(item.id)}
-                className={`px-3.5 py-2 rounded-full text-xs font-semibold border inline-flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 ${
-                  item.isIn
-                    ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
-                    : 'bg-[#FAF8F5] text-[#0A0A0A] border-black/15 hover:bg-[#F3EFE9]'
-                }`}
-              >
-                {item.isIn ? <Check className="w-3.5 h-3.5" /> : null}
-                <span>{item.isIn ? "I'm in" : "Count me in"}</span>
-              </button>
+              <div className="flex items-center gap-2 justify-end shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingIdea(item);
+                    setIdeaModalOpen(true);
+                  }}
+                  aria-label={`Edit ${item.title}`}
+                  className="w-9 h-9 rounded-full border border-black/10 bg-[#FAF8F5] text-[#5C5852] hover:text-[#0A0A0A] inline-flex items-center justify-center cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleIn(item.id)}
+                  className={`px-3.5 py-2 rounded-full text-xs font-semibold border inline-flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 ${
+                    item.isIn
+                      ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
+                      : 'bg-[#FAF8F5] text-[#0A0A0A] border-black/15 hover:bg-[#F3EFE9]'
+                  }`}
+                >
+                  {item.isIn ? <Check className="w-3.5 h-3.5" /> : null}
+                  <span>{item.isIn ? "I'm in" : "Count me in"}</span>
+                </button>
+              </div>
             </article>
           ))}
         </div>
@@ -173,9 +204,18 @@ export function FolderDetailView({ folder, onBack }) {
 
       <IdeaModal
         open={ideaModalOpen}
-        onClose={() => setIdeaModalOpen(false)}
+        onClose={() => {
+          setIdeaModalOpen(false);
+          setEditingIdea(null);
+        }}
         folderId={folder.id}
         folderName={folder.name}
+        item={editingIdea}
+      />
+      <FolderModal
+        open={folderModalOpen}
+        onClose={() => setFolderModalOpen(false)}
+        folder={folder}
       />
     </div>
   );

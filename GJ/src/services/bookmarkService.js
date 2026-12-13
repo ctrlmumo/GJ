@@ -17,7 +17,13 @@ function extractDomain(rawUrl) {
 
 const mockBookmarkService = {
   async listFolders() {
-    return readStore(BOOKMARKS_KEY, seedBookmarkFolders);
+    const folders = readStore(BOOKMARKS_KEY, seedBookmarkFolders);
+    return folders
+      .filter((folder) => !folder.isPrivate || folder.createdBy === 'usr_g' || folder.isRevealed)
+      .map((folder) => ({
+        ...folder,
+        createdBy: folder.createdBy || 'usr_g',
+      }));
   },
 
   async createFolder({ name, icon = 'Folder', isPrivate = false }) {
@@ -27,9 +33,26 @@ const mockBookmarkService = {
       name: (name || '').trim() || 'New folder',
       icon,
       isPrivate: Boolean(isPrivate),
+      createdBy: 'usr_g',
       items: [],
     };
     const updated = [...folders, created];
+    writeStore(BOOKMARKS_KEY, updated);
+    return updated;
+  },
+
+  async updateFolder(folderId, payload) {
+    const folders = await this.listFolders();
+    const updated = folders.map((folder) =>
+      folder.id === folderId
+        ? {
+            ...folder,
+            name: (payload.name || '').trim() || folder.name,
+            icon: payload.icon || folder.icon,
+            isPrivate: payload.isPrivate !== undefined ? Boolean(payload.isPrivate) : folder.isPrivate,
+          }
+        : folder
+    );
     writeStore(BOOKMARKS_KEY, updated);
     return updated;
   },
@@ -49,6 +72,33 @@ const mockBookmarkService = {
 
     const updated = folders.map((folder) =>
       folder.id === folderId ? { ...folder, items: [newItem, ...folder.items] } : folder
+    );
+    writeStore(BOOKMARKS_KEY, updated);
+    return updated;
+  },
+
+  async updateIdea(folderId, itemId, payload) {
+    const folders = await this.listFolders();
+    const updated = folders.map((folder) =>
+      folder.id === folderId
+        ? {
+            ...folder,
+            items: folder.items.map((item) =>
+              item.id === itemId
+                ? {
+                    ...item,
+                    title: (payload.title || '').trim() || item.title,
+                    url: String(payload.link || '').trim(),
+                    domain: extractDomain(payload.link || ''),
+                    note: (payload.note || '').trim(),
+                    status: payload.status || item.status,
+                    plannedDate: payload.plannedDate || '',
+                    isIn: payload.isIn !== undefined ? Boolean(payload.isIn) : item.isIn,
+                  }
+                : item
+            ),
+          }
+        : folder
     );
     writeStore(BOOKMARKS_KEY, updated);
     return updated;
@@ -97,9 +147,12 @@ const mockBookmarkService = {
 const apiBookmarkService = {
   listFolders: () => httpClient.get('/api/bookmarks/folders/'),
   createFolder: (payload) => httpClient.post('/api/bookmarks/folders/', payload),
+  updateFolder: (folderId, payload) => httpClient.patch(`/api/bookmarks/folders/${folderId}/`, payload),
   revealFolder: (folderId) => httpClient.patch(`/api/bookmarks/folders/${folderId}/reveal/`, {}),
   addIdea: (folderId, payload) =>
     httpClient.post(`/api/bookmarks/folders/${folderId}/items/`, payload),
+  updateIdea: (folderId, itemId, payload) =>
+    httpClient.patch(`/api/bookmarks/items/${itemId}/`, { ...payload, folderId }),
   toggleIdeaIn: (folderId, itemId) =>
     httpClient.patch(`/api/bookmarks/items/${itemId}/toggle-in/`, { folderId }),
   updateIdeaStatus: (folderId, itemId, status, plannedDate = '') =>

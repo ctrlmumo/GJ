@@ -1,14 +1,14 @@
 /*Adds a new bookmarked idea into the selected folder */
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BookmarkPlus, X } from 'lucide-react';
 import { bookmarkService } from '../../services';
 import { useSpace } from '../../context/SpaceContext';
 
 const STATUS_CHOICES = ['Idea', 'Planned', 'Done'];
 
-export function IdeaModal({ open, onClose, folderId, folderName = 'Folder' }) {
-  const { setFolders, notify } = useSpace();
+export function IdeaModal({ open, onClose, folderId, folderName = 'Folder', item = null }) {
+  const { folders, setFolders, notify } = useSpace();
   const [title, setTitle] = useState('');
   const [link, setLink] = useState('');
   const [note, setNote] = useState('');
@@ -19,13 +19,13 @@ export function IdeaModal({ open, onClose, folderId, folderName = 'Folder' }) {
 
   useEffect(() => {
     if (!open) return;
-    setTitle('');
-    setLink('');
-    setNote('');
-    setStatus('Idea');
-    setPlannedDate('');
-    setIsIn(true);
-  }, [open]);
+    setTitle(item?.title || '');
+    setLink(item?.url || '');
+    setNote(item?.note || '');
+    setStatus(item?.status || 'Idea');
+    setPlannedDate(item?.plannedDate || '');
+    setIsIn(item?.isIn !== undefined ? Boolean(item.isIn) : true);
+  }, [open, item]);
 
   if (!open || !folderId) return null;
 
@@ -34,17 +34,31 @@ export function IdeaModal({ open, onClose, folderId, folderName = 'Folder' }) {
     if (!title.trim()) return;
     setSaving(true);
     try {
-      const updatedFolders = await bookmarkService.addIdea(folderId, {
+      const payload = {
         title: title.trim(),
         link: link.trim(),
         note: note.trim(),
         status,
         plannedDate: status === 'Planned' ? plannedDate : '',
         isIn,
-      });
-      setFolders(updatedFolders);
-      notify('Idea saved');
+      };
+      const optimisticItem = item
+        ? { ...item, title: payload.title, url: payload.link, note: payload.note, status: payload.status, plannedDate: payload.plannedDate, isIn: payload.isIn }
+        : { id: `itm_${Date.now()}`, title: payload.title, url: payload.link, domain: payload.link, note: payload.note, status: payload.status, plannedDate: payload.plannedDate, isIn: payload.isIn, addedBy: 'You' };
+      setFolders(folders.map((folder) => folder.id === folderId
+        ? { ...folder, items: item
+            ? folder.items.map((entry) => entry.id === item.id ? optimisticItem : entry)
+            : [optimisticItem, ...folder.items] }
+        : folder));
+      notify(item ? 'Idea updated' : 'Idea saved');
       onClose();
+      const updatedFolders = item
+        ? await bookmarkService.updateIdea(folderId, item.id, payload)
+        : await bookmarkService.addIdea(folderId, payload);
+      setFolders(updatedFolders);
+    } catch (error) {
+      setFolders(folders);
+      notify(error?.message || 'Could not save idea');
     } finally {
       setSaving(false);
     }
@@ -65,7 +79,7 @@ export function IdeaModal({ open, onClose, folderId, folderName = 'Folder' }) {
               <BookmarkPlus className="w-4 h-4 text-[#0A0A0A]" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-[#0A0A0A]">Add idea</h2>
+              <h2 className="text-lg font-bold text-[#0A0A0A]">{item ? 'Edit idea' : 'Add idea'}</h2>
               <p className="text-xs text-[#5C5852]">Saving to {folderName}</p>
             </div>
           </div>
@@ -169,7 +183,7 @@ export function IdeaModal({ open, onClose, folderId, folderName = 'Folder' }) {
             disabled={saving}
             className="w-full py-3.5 px-4 rounded-2xl bg-[#0A0A0A] hover:bg-black/85 text-white text-sm font-semibold transition cursor-pointer"
           >
-            {saving ? 'Saving...' : 'Save idea'}
+            {saving ? 'Saving...' : item ? 'Save changes' : 'Save idea'}
           </button>
         </form>
       </div>

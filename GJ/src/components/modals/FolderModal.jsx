@@ -1,6 +1,6 @@
 /* Creates a new shared or private folder inside Bookmarks */
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CalendarHeart, Folder, Gift, MapPin, X } from 'lucide-react';
 import { bookmarkService } from '../../services';
 import { useSpace } from '../../context/SpaceContext';
@@ -12,8 +12,8 @@ const FOLDER_ICONS = [
   { id: 'gifts', label: 'Gifts', Icon: Gift },
 ];
 
-export function FolderModal({ open, onClose }) {
-  const { setFolders, notify } = useSpace();
+export function FolderModal({ open, onClose, folder = null }) {
+  const { folders, setFolders, notify } = useSpace();
   const [name, setName] = useState('');
   const [icon, setIcon] = useState('folder');
   const [isPrivate, setIsPrivate] = useState(false);
@@ -21,11 +21,11 @@ export function FolderModal({ open, onClose }) {
 
   useEffect(() => {
     if (open) {
-      setName('');
-      setIcon('folder');
-      setIsPrivate(false);
+      setName(folder?.name || '');
+      setIcon(folder?.icon || 'folder');
+      setIsPrivate(Boolean(folder?.isPrivate));
     }
-  }, [open]);
+  }, [open, folder]);
 
   if (!open) return null;
 
@@ -34,14 +34,29 @@ export function FolderModal({ open, onClose }) {
     if (!name.trim()) return;
     setSaving(true);
     try {
-      const updated = await bookmarkService.createFolder({
-        name: name.trim(),
-        icon,
-        isPrivate,
-      });
-      setFolders(updated);
-      notify('Folder created');
+      const payload = { name: name.trim(), icon, isPrivate };
+      if (folder) {
+        setFolders(folders.map((entry) => entry.id === folder.id
+          ? { ...entry, name: payload.name, icon: payload.icon, isPrivate: payload.isPrivate }
+          : entry));
+      } else {
+        setFolders([...folders, {
+          id: `fld_${Date.now()}`,
+          name: payload.name,
+          icon: payload.icon,
+          isPrivate: payload.isPrivate,
+          items: [],
+        }]);
+      }
+      notify(folder ? 'Folder updated' : 'Folder created');
       onClose();
+      const updated = folder
+        ? await bookmarkService.updateFolder(folder.id, payload)
+        : await bookmarkService.createFolder(payload);
+      setFolders(updated);
+    } catch (error) {
+      setFolders(folders);
+      notify(error?.message || 'Could not save folder');
     } finally {
       setSaving(false);
     }
@@ -57,7 +72,7 @@ export function FolderModal({ open, onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-2xl font-bold text-[#0A0A0A]">New folder</h2>
+          <h2 className="font-display text-2xl font-bold text-[#0A0A0A]">{folder ? 'Edit folder' : 'New folder'}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -129,7 +144,7 @@ export function FolderModal({ open, onClose }) {
             disabled={saving}
             className="w-full rounded-2xl bg-[#0A0A0A] py-3 text-sm font-semibold text-white hover:bg-black/85 transition cursor-pointer"
           >
-            {saving ? 'Creating...' : 'Create folder'}
+            {saving ? 'Saving...' : folder ? 'Save folder' : 'Create folder'}
           </button>
         </form>
       </div>
