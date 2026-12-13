@@ -101,6 +101,33 @@ router.post('/spaces/join', requireAuth, async (req, res) => {
       return res.status(409).json({ detail: 'This space already has 2 members.' });
     }
 
+    // If the user has an unused solo pending space (auto-created on the pairing screen), remove it before joining
+    const { data: existingMembership } = await supabase
+      .from('space_members')
+      .select('space_id')
+      .eq('user_id', req.user.id)
+      .maybeSingle();
+
+    if (existingMembership?.space_id) {
+      if (existingMembership.space_id === spaceRow.id) {
+        const session = await buildSessionPayload(req.user);
+        return res.json(session);
+      }
+
+      const { count: currentSpaceCount } = await supabase
+        .from('space_members')
+        .select('*', { count: 'exact', head: true })
+        .eq('space_id', existingMembership.space_id);
+
+      if ((currentSpaceCount || 0) <= 1) {
+        await supabase.from('user_live_status').delete().eq('user_id', req.user.id);
+        await supabase.from('space_members').delete().eq('user_id', req.user.id);
+        await supabase.from('spaces').delete().eq('id', existingMembership.space_id);
+      } else {
+        return res.status(409).json({ detail: 'You are already paired in another space.' });
+      }
+    }
+
     const { error: joinErr } = await supabase.from('space_members').insert({
       space_id: spaceRow.id,
       user_id: req.user.id,

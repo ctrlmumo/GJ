@@ -1,6 +1,6 @@
 /* Handles creating & sharing invite code */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Share2 } from 'lucide-react';
 import { authService } from '../../services';
 import { useSpace } from '../../context/SpaceContext';
@@ -13,29 +13,28 @@ export function SpacePairingView() {
   const [joining, setJoining] = useState(false);
 
   const spaceCode = session?.space?.code || '';
+  const requestedSpaceRef = useRef(false);
 
   useEffect(() => {
-    if (!session?.isAuthenticated || session?.space?.code || creating) return;
-    let cancelled = false;
+    if (!session?.isAuthenticated || session?.space?.code || requestedSpaceRef.current) return;
+    requestedSpaceRef.current = true;
     setCreating(true);
     authService
       .createSpace()
       .then((next) => {
-        if (!cancelled && next) {
+        if (next) {
           // Keep user on 'space' step so they can copy their code or join a partner's code
           setSession({ ...next, onboardingStep: 'space' });
         }
       })
       .catch((err) => {
-        if (!cancelled) notify(err?.message || 'Could not create space');
+        requestedSpaceRef.current = false;
+        notify(err?.message || 'Could not create space');
       })
       .finally(() => {
-        if (!cancelled) setCreating(false);
+        setCreating(false);
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [session?.isAuthenticated, session?.space?.code, creating, setSession, notify]);
+  }, [session?.isAuthenticated, session?.space?.code, setSession, notify]);
 
   const handleCopy = async () => {
     if (!spaceCode) return;
