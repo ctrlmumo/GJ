@@ -28,20 +28,41 @@ function getCountdownParts(targetIso) {
   return { days, hours, minutes, seconds };
 }
 
-function resolveOverlapWindow(todayInfo) {
-  if (!todayInfo) return '18:00 – 21:30';
-  if (todayInfo.myFreeFrom && todayInfo.myUntil) {
-    return `${todayInfo.myFreeFrom} – ${todayInfo.myUntil}`;
-  }
-  const raw = todayInfo.overlapLabel || '';
-  const match = raw.match(/\d{1,2}:\d{2}\s*(?:to|–|-)\s*\d{1,2}:\d{2}/i);
-  if (match) {
-    return match[0].replace(/\s+to\s+/i, ' – ');
-  }
-  if (todayInfo.myStatus === 'free' && todayInfo.partnerStatus === 'free') {
-    return '09:00 – 22:00';
-  }
-  return '18:00 – 21:30';
+function toMinutes(value) {
+  const match = String(value || '').match(/^(\d{1,2}):(\d{2})$/);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
+
+function getAvailabilityRange(status, from, until, windowText = '') {
+  if (status === 'free') return [0, 24 * 60];
+  if (status === 'busy') return [0, 0];
+
+  const times = String(windowText).match(/\d{1,2}:\d{2}/g) || [];
+  const start = toMinutes(from || times[0]);
+  const end = toMinutes(until || times[1]);
+  return start !== null && end !== null ? [start, end] : [18 * 60, 21 * 60 + 30];
+}
+
+function getOverlap(todayInfo) {
+  const [myStart, myEnd] = getAvailabilityRange(
+    todayInfo.myStatus,
+    todayInfo.myFreeFrom,
+    todayInfo.myUntil
+  );
+  const [partnerStart, partnerEnd] = getAvailabilityRange(
+    todayInfo.partnerStatus,
+    '',
+    '',
+    todayInfo.partnerWindow
+  );
+  const start = Math.max(myStart, partnerStart);
+  const end = Math.min(myEnd, partnerEnd);
+  return end > start ? [start, end] : [0, 0];
+}
+
+function formatTime(minutes) {
+  if (minutes === 24 * 60) return '24:00';
+  return `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
 export function HomeView() {
@@ -76,12 +97,21 @@ export function HomeView() {
   }, []);
 
   const todayInfo = availabilityMap[todayKey] || {
-    overlapLabel: '18:00 – 21:30',
+    myStatus: 'partly_free',
+    myFreeFrom: '18:00',
+    myUntil: '21:30',
+    partnerStatus: 'partly_free',
+    partnerWindow: '18:00 to 21:30',
   };
-  const overlapWindow = resolveOverlapWindow(todayInfo);
+  const [overlapStart, overlapEnd] = getOverlap(todayInfo);
+  const overlapWindow = overlapEnd > overlapStart
+    ? `${formatTime(overlapStart)} – ${formatTime(overlapEnd)}`
+    : 'No overlap';
+  const overlapLeft = `${(overlapStart / (24 * 60)) * 100}%`;
+  const overlapWidth = `${((overlapEnd - overlapStart) / (24 * 60)) * 100}%`;
 
   const partnerStatusObj =
-    STATUS_OPTIONS.find((s) => s.id === (todayInfo.partnerStatus || partner?.status)) || STATUS_OPTIONS[0];
+    STATUS_OPTIONS.find((s) => s.id === partner?.status) || STATUS_OPTIONS[0];
   const myStatusObj =
     STATUS_OPTIONS.find((s) => s.id === myStatus?.status) || STATUS_OPTIONS[0];
 
@@ -191,14 +221,15 @@ export function HomeView() {
             <div className="h-2.5 w-full rounded-full bg-[#EFECE6] relative overflow-hidden">
               <div
                 className="absolute top-0 bottom-0 rounded-full bg-[#0A0A0A]"
-                style={{ left: '58%', width: '24%' }}
+                style={{ left: overlapLeft, width: overlapWidth }}
               />
             </div>
             <div className="flex items-center justify-between text-[11px] text-[#5C5852] tabular-nums">
+              <span>00:00</span>
               <span>06:00</span>
               <span>12:00</span>
-              <span className="font-semibold text-[#0A0A0A]">{overlapWindow}</span>
-              <span>00:00</span>
+              <span>18:00</span>
+              <span>24:00</span>
             </div>
           </div>
 

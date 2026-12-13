@@ -103,6 +103,10 @@ export function SpaceProvider({ children }) {
           const onboardingStep = prev.onboardingStep === 'profile' ? 'profile' : next.onboardingStep;
           return { ...next, onboardingStep };
         });
+        if (hasPartner) {
+          const nextAvailability = await calendarService.getAvailabilityMap();
+          setAvailabilityMap(nextAvailability);
+        }
         if (!hasPartner && next?.partner) {
           await hydrateSpaceData();
         }
