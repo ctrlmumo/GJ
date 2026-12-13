@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { LogOut } from 'lucide-react';
 import { AVATAR_STYLES } from '../../data/seedData';
 import { authService } from '../../services';
 import { useSpace } from '../../context/SpaceContext';
@@ -97,6 +98,16 @@ export function ProfileSetupView() {
     }
   };
 
+  const handleLogout = async () => {
+    try {
+      const next = await authService.logout();
+      setSession(next);
+      notify('Signed out');
+    } catch (err) {
+      notify(err?.message || 'Could not sign out');
+    }
+  };
+
   return (
     <form
       onSubmit={handleSave}
@@ -171,9 +182,19 @@ export function ProfileSetupView() {
 
       <button
         type="submit"
+        disabled={saving}
         className="w-full py-3.5 px-4 rounded-2xl bg-[#0A0A0A] hover:bg-black/85 text-white text-sm sm:text-base font-medium transition cursor-pointer"
       >
-        Continue
+        {saving ? 'Saving...' : 'Continue'}
+      </button>
+
+      <button
+        type="button"
+        onClick={handleLogout}
+        className="w-full py-3 px-4 rounded-2xl border border-black/15 bg-white hover:bg-[#F3EFE9] text-[#0A0A0A] text-sm font-medium flex items-center justify-center gap-2 transition cursor-pointer"
+      >
+        <LogOut className="w-4 h-4" />
+        <span>Log out</span>
       </button>
     </form>
   );
